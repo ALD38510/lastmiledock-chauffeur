@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#00463c">
+<title>LastMile Dock · Chauffeur</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--deep:#00463c;--lime:#e6f5c8;--coral:#ff6f59;--bg:#ffffff;--ink:#0f1f1b;--mute:#52635e;--card:#f3f7f4;--line:#dbe5e0;--ok:#00704f;--bad:#c4361f}
+@media(prefers-color-scheme:dark){:root{--bg:#0b1714;--ink:#eaf3ee;--mute:#9fb3ab;--card:#12231f;--line:#21362f;--ok:#7fdcb0;--bad:#ff8e7c}}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+h1,h2,h3{font-family:"Inter Tight",Inter,sans-serif;line-height:1.1;margin:0}
+h1{font-size:28px}h2{font-size:22px}h3{font-size:17px}
+p{margin:6px 0}
+button,input,select,textarea{font:inherit;font-size:16px}
+button{cursor:pointer;min-height:48px;border-radius:14px;border:0;padding:0 16px;font-weight:600}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
+input,select,textarea{width:100%;min-height:48px;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+textarea{min-height:120px}
+.p{background:var(--deep);color:#fff}.a{background:var(--coral);color:#1a0a06}.g{background:var(--card);color:var(--ink);border:1px solid var(--line)}
+.w{width:100%}.sm{min-height:38px;font-size:14px;padding:0 12px;border-radius:10px}
+header{background:var(--deep);color:#fff;padding:calc(10px + env(safe-area-inset-top)) 16px 12px;position:sticky;top:0;z-index:5}
+.top{display:flex;align-items:center;gap:10px;max-width:640px;margin:auto}
+.logo{font:800 19px "Inter Tight",sans-serif;display:flex;gap:8px;align-items:center}
+.xp{margin-left:auto;text-align:right;font-size:13px}
+.xp b{font:700 16px "Inter Tight",sans-serif;color:var(--lime)}
+.xpbar{height:6px;width:110px;background:rgba(255,255,255,.2);border-radius:4px;margin-top:3px;overflow:hidden}.xpbar i{display:block;height:100%;background:var(--lime)}
+main{max-width:640px;margin:auto;padding:16px 16px calc(90px + env(safe-area-inset-bottom))}
+.steps{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin:0 -4px 14px}
+.steps button{flex:none;min-height:40px;border-radius:99px;font-size:14px;background:var(--card);color:var(--ink);border:1px solid var(--line);padding:0 12px}
+.steps button[aria-current=true]{background:var(--ink);color:var(--bg)}
+.steps button.done::before{content:"✓ ";color:var(--ok)}
+.box{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:14px}
+.hl{background:var(--deep);color:#fff;border-radius:18px;padding:18px;margin-bottom:14px}
+.hl .sub{color:var(--lime)}
+.sub{font-size:14px;color:var(--mute)}
+.big{font:800 44px "Inter Tight",sans-serif;line-height:1}
+.row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.r3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.meth{display:grid;gap:10px}
+.meth label,.meth button{display:grid;grid-template-columns:44px minmax(0,1fr);gap:12px;align-items:center;text-align:left;padding:14px;border-radius:16px;border:2px dashed var(--line);background:var(--card);cursor:pointer;font-weight:600;color:var(--ink);min-height:0}
+.meth small{display:block;font-weight:400;color:var(--mute);font-size:13px}
+.meth input[type=file]{position:absolute;opacity:0;width:1px;height:1px}
+.ic{width:44px;height:44px;border-radius:12px;background:var(--deep);display:grid;place-items:center}
+.stop{display:grid;grid-template-columns:38px minmax(0,1fr) auto;gap:10px;align-items:center;border-top:1px solid var(--line);padding:10px 0}
+.stop:first-child{border-top:0}
+.num{width:34px;height:34px;border-radius:50%;background:var(--deep);color:#fff;display:grid;place-items:center;font-weight:700;font-size:14px}
+.tag{display:inline-block;font-size:12px;padding:2px 8px;border-radius:99px;background:var(--lime);color:var(--deep);font-weight:600;margin-right:4px}
+.tag.r{background:#ffe1da;color:#8a2412}.tag.n{background:var(--line);color:var(--ink)}
+.sugg{border:1px solid var(--line);border-radius:12px;margin-top:6px;overflow:hidden}
+.sugg button{display:block;width:100%;text-align:left;background:var(--bg);color:var(--ink);border-radius:0;border-top:1px solid var(--line);font-weight:500;min-height:44px}
+.sugg button:first-child{border-top:0}
+.prog{height:10px;background:var(--line);border-radius:6px;overflow:hidden;margin:10px 0}.prog i{display:block;height:100%;background:var(--coral)}
+.hl .prog{background:rgba(255,255,255,.2)}.hl .prog i{background:var(--lime)}
+.acts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px}
+.nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
+.nav a{display:grid;place-items:center;min-height:48px;border-radius:14px;background:rgba(255,255,255,.12);color:#fff;text-decoration:none;font-weight:600}
+.zone{border-radius:14px;padding:12px;background:var(--bg);border:1px solid var(--line);margin-top:8px}
+.zone h3{font-size:15px;margin-bottom:4px}
+.ov{position:fixed;inset:0;background:rgba(0,20,16,.6);display:none;place-items:center;padding:16px;z-index:20}
+.ov.on{display:grid}
+.dlg{background:var(--bg);color:var(--ink);border-radius:22px;padding:20px;width:min(520px,100%);max-height:92vh;overflow:auto}
+.dots{display:flex;gap:6px;justify-content:center;margin:12px 0}.dots i{width:8px;height:8px;border-radius:50%;background:var(--line)}.dots i.on{background:var(--deep);width:22px;border-radius:4px}
+video{width:100%;max-height:46vh;border-radius:14px;background:#000;display:block}
+.anim{height:200px;border-radius:14px;background:var(--card);position:relative;overflow:hidden;border:1px solid var(--line)}
+.pkg{position:absolute;left:12%;top:60px;width:110px;height:84px;background:#d9a86c;border-radius:6px;box-shadow:inset 0 -10px 0 rgba(0,0,0,.08)}
+.pkg::after{content:"";position:absolute;left:14px;top:14px;width:64px;height:40px;background:#fff;border-radius:3px;box-shadow:0 6px 0 -3px #ccc}
+.phone{position:absolute;right:12%;top:24px;width:86px;height:152px;border-radius:14px;background:#111;border:4px solid #333}
+.phone i{position:absolute;inset:8px;border-radius:6px;background:var(--deep);display:grid;place-items:center;color:var(--lime);font:800 26px "Inter Tight",sans-serif;opacity:0}
+@media(prefers-reduced-motion:no-preference){.pkg{animation:slide 3s infinite}.phone i{animation:show 3s infinite}.pop{animation:pop .5s}}
+@keyframes slide{0%,15%{left:8%}45%,100%{left:42%}}
+@keyframes show{0%,45%{opacity:0}55%,100%{opacity:1}}
+@keyframes pop{0%{transform:scale(.6);opacity:0}60%{transform:scale(1.1)}100%{transform:scale(1);opacity:1}}
+.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:14px;font-weight:600;z-index:30;display:none;max-width:90vw;text-align:center}
+.toast.on{display:block}
+.badges{display:flex;flex-wrap:wrap;gap:8px}
+.badge{padding:8px 12px;border-radius:12px;background:var(--lime);color:var(--deep);font-weight:600;font-size:14px}
+.badge.off{background:var(--line);color:var(--mute)}
+.help{background:none;color:var(--mute);min-height:36px;padding:0;text-decoration:underline;font-weight:500}
+.note{font-size:13px;color:var(--mute)}
+.ok{color:var(--ok)}.bad{color:var(--bad)}
+</style>
+</head>
+<body>
+<header>
+  <div class="top">
+    <div class="logo"><svg width="26" height="26" viewBox="0 0 30 30" aria-hidden="true"><rect x="1" y="9" width="17" height="13" rx="2" fill="#e6f5c8"/><path d="M18 12h6l4 5v5H18z" fill="#ff6f59"/><circle cx="7" cy="24" r="3" fill="#fff"/><circle cx="23" cy="24" r="3" fill="#fff"/></svg>LastMile Dock</div>
+    <div class="xp"><span id="lvl">Niveau 1</span> · <b id="xpv">0</b> pts<div class="xpbar"><i id="xpb" style="width:0"></i></div></div>
+  </div>
+</header>
+<main>
+  <div class="steps" id="steps"></div>
+  <div id="view"></div>
+</main>
+<div class="ov" id="ov"><div class="dlg" id="dlg" role="dialog" aria-modal="true"></div></div>
+<div class="toast" id="toast" role="status"></div>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js" defer></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+const KEY='lmd-chauffeur-v1';
+const today=()=>{const d=new Date();return `${String(d.getDate()).padStart(2,'0')}/${String(d.getMonth()+1).padStart(2,'0')}/${d.getFullYear()}`};
+const fresh=()=>({stops:[],order:null,km:null,dur:null,kmList:null,run:0,kmStart:null,kmEnd:null,date:today(),j1:true,startedAt:null,endedAt:null,feedback:''});
+let S={name:'',depot:null,home:null,start:'depot',end:'depot',onboarded:false,xp:0,badges:[],step:1,day:fresh()};
+try{const s=JSON.parse(localStorage.getItem(KEY));if(s)S={...S,...s,day:{...fresh(),...s.day}}}catch(e){}
+if(S.day.date!==today()&&S.day.stops.length&&S.day.endedAt){S.day=fresh();S.step=1}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+let tt;const toast=m=>{const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2600)};
+
+/* ---------- points ---------- */
+const LV=[[0,'Découverte'],[100,'En route'],[300,'Rodé'],[700,'Pro du dernier km'],[1500,'Légende du dépôt']];
+const BADGES={first:'Premier colis livré',ten:'10 livraisons',half:'Mi-tournée',all:'Tournée terminée',km:'Moins de km que la liste',odo:'Compteurs relevés',setup:'Appli prête'};
+function xp(n,why){S.xp+=n;renderXP();if(why)toast(`+${n} pts · ${why}`);save()}
+function badge(k){if(S.badges.includes(k))return;S.badges.push(k);xp(50,'Badge : '+BADGES[k])}
+function renderXP(){let i=0;while(i<LV.length-1&&S.xp>=LV[i+1][0])i++;const a=LV[i][0],b=LV[i+1]?LV[i+1][0]:a+1000;$('lvl').textContent=`Niv. ${i+1} · ${LV[i][1]}`;$('xpv').textContent=S.xp;$('xpb').style.width=Math.min(100,(S.xp-a)/(b-a)*100)+'%'}
+
+/* ---------- géo ---------- */
+const hv=(a,b)=>{const R=6371,r=Math.PI/180,dl=(b.lat-a.lat)*r,dn=(b.lon-a.lon)*r;const x=Math.sin(dl/2)**2+Math.cos(a.lat*r)*Math.cos(b.lat*r)*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(x))};
+async function geocode(q,limit=5){
+  const b=S.depot?`&lat=${S.depot.lat}&lon=${S.depot.lon}`:'';
+  const r=await fetch(`https://data.geopf.fr/geocodage/search?q=${encodeURIComponent(q)}&limit=${limit}${b}`);
+  if(!r.ok)throw new Error('geo');const j=await r.json();
+  return (j.features||[]).map(f=>({label:f.properties.label,city:f.properties.city,score:f.properties.score,lat:f.geometry.coordinates[1],lon:f.geometry.coordinates[0]}));
+}
+function pt(k){if(k==='home')return S.home;if(k==='gps')return S.gps||S.depot;if(k==='none')return null;return S.depot}
+async function osrmTrip(list,st,en){
+  const pts=[st,...list.map(s=>({lat:s.lat,lon:s.lon}))];const same=en&&st&&Math.abs(en.lat-st.lat)<1e-5&&Math.abs(en.lon-st.lon)<1e-5;
+  if(en&&!same)pts.push(en);
+  const c=pts.map(p=>`${p.lon.toFixed(6)},${p.lat.toFixed(6)}`).join(';');
+  const q=same?'roundtrip=true&source=first':en?'roundtrip=false&source=first&destination=last':'roundtrip=false&source=first&destination=any';
+  const r=await fetch(`https://router.project-osrm.org/trip/v1/driving/${c}?${q}&overview=false`);
+  const j=await r.json();if(j.code!=='Ok')throw new Error(j.code);
+  const idx=list.map((s,i)=>[j.waypoints[i+1].waypoint_index,i]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);
+  return{order:idx,km:j.trips[0].distance/1000,dur:j.trips[0].duration/60};
+}
+async function osrmRoute(list,st,en){
+  const pts=[st,...list,...(en?[en]:[])];if(pts.length>100)throw new Error('long');
+  const c=pts.map(p=>`${p.lon.toFixed(6)},${p.lat.toFixed(6)}`).join(';');
+  const r=await fetch(`https://router.project-osrm.org/route/v1/driving/${c}?overview=false`);const j=await r.json();if(j.code!=='Ok')throw new Error(j.code);
+  return j.routes[0].distance/1000;
+}
+function localTrip(list,st,en){
+  const n=list.length;let left=new Set(list.map((_,i)=>i)),o=[],p=st;
+  while(left.size){let b=null,bd=1e9;for(const i of left){const d=hv(p,list[i]);if(d<bd){bd=d;b=i}}o.push(b);left.delete(b);p=list[b]}
+  const cost=a=>{let d=0,q=st;for(const i of a){d+=hv(q,list[i]);q=list[i]}if(en)d+=hv(q,en);return d};
+  let bc=cost(o),imp=true;while(imp){imp=false;for(let i=0;i<n-1;i++)for(let k=i+1;k<n;k++){const c=o.slice(0,i).concat(o.slice(i,k+1).reverse(),o.slice(k+1));const cc=cost(c);if(cc<bc-1e-9){o=c;bc=cc;imp=true}}}
+  return{order:o,km:bc*1.3,dur:bc*1.3/40*60,approx:true};
+}
+
+/* ---------- lecture des écrans (OCR) ---------- */
+let worker=null;
+async function getWorker(){if(worker)return worker;if(!window.Tesseract)throw new Error('ocr');worker=await Tesseract.createWorker('fra');return worker}
+const norm=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().replace(/[^A-Z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
+const STREET=/\b(RUE|ROUTE|RTE|CHEMIN|CHE|IMPASSE|IMP|AVENUE|AV|ALLEE|PLACE|BD|BOULEVARD|LIEU|LIEUDIT|LIEU DIT|LOTISSEMENT|LOT|CHAUSSEE|QUAI|COURS|CLOS|HAMEAU|MONTEE|PASSAGE|SQUARE|RESIDENCE|CHEZ|ZA|ZI|ZONE)\b/;
+function parseText(txt){
+  const L=txt.split(/\n/).map(s=>s.replace(/[|\\_“”"»«]/g,' ').replace(/\s+/g,' ').trim()).filter(Boolean);
+  const out=[];
+  L.forEach((l,i)=>{const m=l.match(/\b(\d{5})\s+([A-ZÀ-Ü][A-ZÀ-Ü' \-]{2,})/);if(!m)return;
+    let street='',name='';for(let k=i-1;k>=Math.max(0,i-3);k--){const t=L[k];if(/LIMITE|COLIS|TYPE|DOMICILE/i.test(t))break;if(!street&&(/^\d/.test(t)||STREET.test(norm(t)))){street=t;continue}if(street&&/^[A-ZÀ-Ü' \-]{4,}$/.test(t)&&!STREET.test(norm(t))){name=t;break}if(street&&!name&&STREET.test(norm(t))===false&&/^[A-ZÀ-Ü0-9' \-]+$/.test(t)&&!/^\d{5}/.test(t)){street=t+' '+street}}
+    let dl='',colis=1;for(let k=i+1;k<Math.min(L.length,i+4);k++){const d=L[k].match(/(\d{2})\/(\d{2})\/(\d{4})/);if(d&&/LIMITE|LIVRAISON/i.test(L[k]))dl=`${d[1]}/${d[2]}/${d[3]}`;const c=L[k].match(/colis\s*:?\s*(\d+)/i);if(c)colis=+c[1]}
+    const clean=s=>s.split(' ').filter(t=>/^\d+,?$/.test(t)||/^[A-Za-zÀ-ÿ'\-]{2,},?$/.test(t)).join(' ');
+    out.push({raw:clean(`${street} ${m[1]} ${m[2]}`),name,dl,colis,town:m[2].trim()})});
+  return out;
+}
+function mergeParsed(list){let added=0;for(const p of list){const k=norm(p.raw);if(k.length<8)continue;if(S.day.stops.some(s=>s.key===k||(s.key&&sim(s.key,k)>.85)))continue;S.day.stops.push({id:Date.now()+Math.random(),key:k,raw:p.raw,name:p.name,dl:p.dl,colis:p.colis||1,label:'',lat:null,lon:null,score:0,status:null});added++}return added}
+function sim(a,b){const A=new Set(a.split(' ')),B=new Set(b.split(' '));let n=0;A.forEach(x=>{if(B.has(x))n++});return n/Math.max(A.size,B.size)}
+async function geocodeMissing(){const todo=S.day.stops.filter(s=>s.lat==null);let i=0;for(const s of todo){i++;setBusy(`Je place les adresses sur la carte : ${i} sur ${todo.length}`);try{const r=await geocode(s.raw,1);if(r[0]){Object.assign(s,{label:r[0].label,lat:r[0].lat,lon:r[0].lon,score:r[0].score})}else s.score=0}catch(e){s.err=1}}setBusy('');S.day.order=null;save();render()}
+let busy='';function setBusy(m){busy=m;const b=$('busy');if(b){b.textContent=m;b.hidden=!m}}
+async function ocrImages(blobs){const w=await getWorker();let txt='';let i=0;for(const b of blobs){i++;setBusy(`Lecture des images : ${i} sur ${blobs.length}`);const r=await w.recognize(b);txt+='\n'+r.data.text}return txt}
+async function videoFrames(file){
+  const v=document.createElement('video');v.muted=true;v.playsInline=true;v.src=URL.createObjectURL(file);
+  await new Promise((ok,ko)=>{v.onloadedmetadata=ok;v.onerror=ko});
+  const c=document.createElement('canvas');const sc=Math.min(1,1100/v.videoWidth);c.width=v.videoWidth*sc;c.height=v.videoHeight*sc;const g=c.getContext('2d');
+  const out=[];const step=1;for(let t=0.2;t<v.duration;t+=step){v.currentTime=t;await new Promise(r=>v.onseeked=r);g.filter='grayscale(1) contrast(1.4)';g.drawImage(v,0,0,c.width,c.height);out.push(await new Promise(r=>c.toBlob(r,'image/jpeg',.9)));setBusy(`Découpage de la vidéo : ${Math.round(t/v.duration*100)} %`)}
+  URL.revokeObjectURL(v.src);return out;
+}
+async function importFiles(files){
+  try{setBusy('Préparation de la lecture…');let blobs=[];for(const f of files){if(f.type.startsWith('video'))blobs=blobs.concat(await videoFrames(f));else blobs.push(f)}
+    const txt=await ocrImages(blobs);const n=mergeParsed(parseText(txt));setBusy('');
+    if(!n){toast("Je n'ai pas réussi à lire d'adresse. Essaie avec plus de lumière, ou tape les adresses.");render();return}
+    toast(`${n} arrêts trouvés. Vérifie la liste !`);xp(20);await geocodeMissing()}
+  catch(e){setBusy('');toast('La lecture a échoué. Tape ou colle les adresses à la place.');render()}
+}
+
+/* ---------- vues ---------- */
+const STEPS=[[1,'Mes colis'],[2,'Ma tournée'],[3,'Chargement'],[4,'Départ'],[5,'Livraisons'],[6,'Retour']];
+function doneStep(k){const d=S.day;return k===1?d.stops.length>0&&d.stops.every(s=>s.lat!=null):k===2?!!d.order:k===3?!!d.loaded:k===4?d.kmStart!=null:k===5?d.order&&d.run>=d.order.length:k===6?!!d.endedAt:false}
+function renderSteps(){$('steps').innerHTML=STEPS.map(([k,l])=>`<button data-step="${k}" class="${doneStep(k)?'done':''}" aria-current="${S.step===k}">${k}. ${l}</button>`).join('')}
+function go(k){S.step=k;save();render();scrollTo({top:0})}
+function stopsList(order,opts={}){const d=S.day;const ids=order||d.stops.map((_,i)=>i);if(!ids.length)return '<p class="sub">Aucun arrêt pour le moment.</p>';
+  return ids.map((i,k)=>{const s=d.stops[i];const warn=s.lat==null?'<span class="tag r">Introuvable</span>':s.score<.55?'<span class="tag r">À vérifier</span>':'';const j1=s.dl&&s.dl!==d.date?`<span class="tag n">Limite ${esc(s.dl.slice(0,5))}</span>`:'';
+  return `<div class="stop"><span class="num">${order?k+1:'·'}</span><span><strong>${esc(s.label||s.raw)}</strong><br><span class="sub">${s.name?esc(s.name)+' · ':''}${s.colis} colis</span><br>${warn}${j1}${s.status==='ok'?'<span class="tag">Livré</span>':s.status==='abs'?'<span class="tag r">Absent</span>':''}</span>${opts.edit?`<span><button class="g sm" data-fix="${i}">Modifier</button></span>`:'<span></span>'}</div>`}).join('')}
+
+function vStep1(){const d=S.day;const n=d.stops.length;
+  return `<div class="hl"><div class="sub">Étape 1 sur 6</div><h1>Ajoute tes colis du jour</h1><p>Filme la liste du PDA, ou ajoute les adresses une par une. ${n?`<b>${n} arrêts</b> pour l'instant.`:''}</p><button class="help" data-tuto="1" style="color:var(--lime)">Revoir la vidéo d'exemple</button></div>
+  <div class="meth">
+    <label><span class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#e6f5c8" stroke-width="2"><rect x="2" y="6" width="14" height="12" rx="2"/><path d="M16 10l6-3v10l-6-3z"/></svg></span><span>Filmer la liste du PDA (bêta)<small>Fais défiler la liste lentement, pouce à droite. La lecture prend environ 1 minute.</small></span><input type="file" accept="video/*" capture="environment" id="in-vid"></label>
+    <label><span class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#e6f5c8" stroke-width="2"><rect x="3" y="6" width="18" height="14" rx="3"/><circle cx="12" cy="13" r="4"/><path d="M8 6l2-3h4l2 3"/></svg></span><span>Photos de l'écran ou de la feuille de route (bêta)<small>Une ou plusieurs photos</small></span><input type="file" accept="image/*" multiple id="in-img"></label>
+  </div>
+  <p class="sub" id="busy" ${busy?'':'hidden'} style="font-weight:600;color:var(--deep)">${esc(busy)}</p>
+  <div class="box" style="margin-top:14px"><h3>Ajouter une adresse</h3><p class="note">Tape ou dicte avec le micro du clavier, puis choisis la bonne adresse dans la liste.</p>
+    <input id="q" placeholder="Ex. 52 route de Pont de Beauvoisin La Bridoire" autocomplete="off"><div class="sugg" id="sugg" hidden></div>
+    <div class="row" style="margin-top:8px"><label class="sub">Colis<input id="qc" type="number" min="1" value="1"></label><label class="sub">Nom (facultatif)<input id="qn" placeholder="Pour retrouver le colis"></label></div>
+    <button class="help" id="paste">Ou coller une liste d'adresses</button></div>
+  <div class="box"><div style="display:flex;gap:8px;align-items:center"><h3 style="flex:1">Ma liste (${n})</h3>${n?'<button class="g sm" id="clear">Tout effacer</button>':''}</div>${stopsList(null,{edit:true})}</div>
+  <button class="a w" id="to2" ${n&&d.stops.every(s=>s.lat!=null)?'':'disabled'}>Calculer ma tournée</button>
+  ${n&&d.stops.some(s=>s.lat==null)?'<p class="note">Corrige les adresses « Introuvable » avant de continuer.</p>':''}`}
+
+function vStep2(){const d=S.day;const ops=(v,a)=>[['depot','Dépôt'],['home','Chez moi'],...(a?[['gps','Ma position']]:[]),...(v==='end'?[['none','Pas de retour']]:[])].map(([k,l])=>`<option value="${k}" ${S[v]===k?'selected':''} ${k==='home'&&!S.home?'disabled':''}>${l}${k==='home'&&!S.home?' (à régler)':''}</option>`).join('');
+  return `<div class="hl"><div class="sub">Étape 2 sur 6</div><h1>Calcule ta tournée</h1><p>Choisis d'où tu pars et où tu finis. Le dernier arrêt sera le plus proche de ton arrivée.</p></div>
+  <div class="box"><div class="row"><label class="sub">Départ<select id="st">${ops('start',1)}</select></label><label class="sub">Arrivée<select id="en">${ops('end')}</select></label></div>
+  <label style="display:flex;gap:10px;align-items:center;min-height:48px;margin-top:6px"><input type="checkbox" id="j1" style="width:22px;min-height:0" ${d.j1?'checked':''}> Inclure les colis avec une date limite plus tard</label>
+  ${!S.home?'<button class="help" data-set="1">Régler mon adresse de domicile</button>':''}
+  <button class="p w" id="calc" style="margin-top:8px">${d.order?'Recalculer':'Calculer le meilleur ordre'}</button><p class="sub" id="busy" ${busy?'':'hidden'}>${esc(busy)}</p></div>
+  ${d.order?`<div class="hl pop"><div class="sub">Ta tournée optimisée${d.approx?' (calcul approximatif, réseau indisponible)':''}</div><div class="big">${d.km.toFixed(0)} km</div><div>environ ${Math.floor(d.dur/60)} h ${String(Math.round(d.dur%60)).padStart(2,'0')} de route${d.kmList?` · <b>${Math.max(0,d.kmList-d.km).toFixed(0)} km de moins</b> que l'ordre de ta liste (${d.kmList.toFixed(0)} km)`:''}</div></div>
+  <div class="box"><h3>Ordre de passage</h3>${stopsList(d.order)}</div><button class="a w" id="to3">Passer au chargement</button>`:''}`}
+
+function zones(){const o=S.day.order,t=Math.ceil(o.length/3);const r=o.map((i,k)=>k);return[['Fond du camion',r.slice(2*t).reverse()],['Milieu',r.slice(t,2*t).reverse()],['Côté porte',r.slice(0,t).reverse()]]}
+function vStep3(){const d=S.day;
+  return `<div class="hl"><div class="sub">Étape 3 sur 6</div><h1>Charge ton camion</h1><p>Pour chaque colis : scan PDA comme d'habitude, puis cherche-le ici. Écris le numéro sur le colis et range-le dans sa zone.</p><button class="help" data-tuto="2" style="color:var(--lime)">Voir la démo</button></div>
+  <div class="box"><h3>Trouver le numéro d'un colis</h3><input id="find" placeholder="Tape 3 lettres du nom ou de la rue" autocomplete="off">
+  <label class="g" style="display:grid;place-items:center;min-height:48px;border-radius:14px;margin-top:8px;cursor:pointer;font-weight:600">Lire l'étiquette avec l'appareil photo (bêta)<input type="file" accept="image/*" capture="environment" id="lbl" style="position:absolute;opacity:0;width:1px;height:1px"></label>
+  <div id="found"></div></div>
+  <div class="box"><h3>Où ranger quoi</h3>${zones().map(([h,a])=>`<div class="zone"><h3>${h}</h3><div class="sub">${a.map(k=>`<b>${k+1}</b> ${esc((d.stops[d.order[k]].label||d.stops[d.order[k]].raw).split(' ').slice(0,5).join(' '))}`).join('<br>')}</div></div>`).join('')}</div>
+  <button class="a w" id="to4">Tout est chargé</button>`}
+function findHits(q){const d=S.day;q=norm(q);if(q.length<3)return[];return d.order.map((i,k)=>[k,d.stops[i]]).filter(([k,s])=>norm((s.name||'')+' '+(s.label||s.raw)).includes(q)).slice(0,4)}
+function showFound(h){$('found').innerHTML=h.length?h.map(([k,s])=>`<div class="hl pop" style="margin:10px 0 0"><div class="sub">${esc(s.name||'')} ${esc(s.label||s.raw)}</div><div class="big">N° ${k+1}</div><div>${zoneOf(k)}</div></div>`).join(''):'<p class="note">Aucun colis trouvé. Vérifie l\'orthographe.</p>'}
+function zoneOf(k){const t=Math.ceil(S.day.order.length/3);return k<t?'Côté porte':k<2*t?'Milieu':'Fond du camion'}
+
+function odo(which){const d=S.day;const v=which==='start'?d.kmStart:d.kmEnd;
+  return `<div class="box"><h3>Photo du compteur</h3><p class="note">Prends le compteur en photo, l'appli essaie de lire le kilométrage. Vérifie et corrige le chiffre.</p>
+  <label class="g" style="display:grid;place-items:center;min-height:56px;border-radius:14px;cursor:pointer;font-weight:600">Prendre la photo<input type="file" accept="image/*" capture="environment" id="odo-f" style="position:absolute;opacity:0;width:1px;height:1px"></label>
+  <p class="sub" id="busy" ${busy?'':'hidden'}>${esc(busy)}</p>
+  <label class="sub" style="display:block;margin-top:8px">Kilométrage<input id="odo-v" type="number" inputmode="numeric" value="${v??''}" placeholder="Ex. 52485"></label></div>`}
+function vStep4(){return `<div class="hl"><div class="sub">Étape 4 sur 6</div><h1>C'est parti !</h1><p>Relève ton compteur avant de démarrer.</p></div>${odo('start')}<button class="a w" id="go5">Valider et démarrer la tournée</button>`}
+
+function vStep5(){const d=S.day;const o=d.order;if(!o)return '<p>Calcule d\'abord ta tournée.</p>';
+  const done=d.stops.filter(s=>s.status).length;
+  if(d.run>=o.length)return `<div class="hl pop"><div class="sub">Bravo ${esc(S.name)} !</div><h1>Tous les arrêts sont faits</h1><p>${d.stops.filter(s=>s.status==='ok').length} livrés, ${d.stops.filter(s=>s.status==='abs').length} absents.</p></div><button class="a w" id="to6">Rentrer et relever le compteur</button>`;
+  const i=o[d.run],s=d.stops[i];const nx=o.slice(d.run+1).find(k=>!d.stops[k].status);
+  return `<div class="hl"><div class="sub">Arrêt ${d.run+1} sur ${o.length} · ${s.colis} colis</div><div class="big" style="font-size:56px">N° ${d.run+1}</div><h2 style="margin-top:8px">${esc(s.label||s.raw)}</h2>${s.name?`<p>${esc(s.name)}</p>`:''}${s.note?`<p class="sub">${esc(s.note)}</p>`:''}
+  <div class="nav"><a href="https://waze.com/ul?ll=${s.lat},${s.lon}&navigate=yes" target="_blank" rel="noopener">Waze</a><a href="https://www.google.com/maps/dir/?api=1&destination=${s.lat},${s.lon}&travelmode=driving" target="_blank" rel="noopener">Google Maps</a></div>
+  <div class="prog"><i style="width:${done/o.length*100}%"></i></div>
+  <div class="acts"><button class="a" data-st="ok">Livré</button><button class="g" data-st="abs">Absent</button><button class="g" data-st="skip">Plus tard</button></div></div>
+  ${nx!=null?`<div class="box"><div class="sub">Ensuite</div><strong>N° ${o.indexOf(nx)+1} · ${esc(d.stops[nx].label||d.stops[nx].raw)}</strong></div>`:''}
+  <div class="box"><h3>Note pour cette adresse</h3><input id="note" placeholder="Code porte, chien, boîte à colis…" value="${esc(s.note||'')}"><p class="note">Gardée pour les prochaines fois.</p></div>
+  <p class="note">Scanne toujours avec ton PDA comme d'habitude. Ici, un bouton suffit pour passer à la suite.</p>`}
+
+function vStep6(){const d=S.day;const ok=d.stops.filter(s=>s.status==='ok'),ab=d.stops.filter(s=>s.status==='abs');const col=ok.reduce((a,s)=>a+s.colis,0);const real=d.kmEnd!=null&&d.kmStart!=null?d.kmEnd-d.kmStart:null;
+  if(!d.endedAt)return `<div class="hl"><div class="sub">Étape 6 sur 6</div><h1>Retour</h1><p>Relève ton compteur d'arrivée pour finir la journée.</p></div>${odo('end')}<button class="a w" id="fin">Terminer ma journée</button>`;
+  return `<div class="hl pop"><div class="sub">Journée terminée</div><h1>Merci ${esc(S.name)} !</h1><div class="r3" style="margin-top:12px"><div><div class="big" style="font-size:34px">${col}</div><div class="sub">colis livrés</div></div><div><div class="big" style="font-size:34px">${ab.length}</div><div class="sub">absents</div></div><div><div class="big" style="font-size:34px">${real??'–'}</div><div class="sub">km au compteur</div></div></div></div>
+  <div class="box"><h3>Mes badges</h3><div class="badges">${Object.entries(BADGES).map(([k,l])=>`<span class="badge ${S.badges.includes(k)?'':'off'}">${l}</span>`).join('')}</div></div>
+  <div class="box"><h3>Ton avis pour Antoine</h3><p class="note">Qu'est-ce qui t'a aidé ? Qu'est-ce qui t'a gênée ou fait perdre du temps ?</p><textarea id="fb">${esc(d.feedback)}</textarea>
+  <div class="row" style="margin-top:8px"><button class="p" id="copy">Copier le bilan</button><a class="g" id="sms" style="display:grid;place-items:center;border-radius:14px;text-decoration:none;font-weight:600;color:var(--ink)" href="#">Envoyer par SMS</a></div></div>
+  <button class="g w" id="newday">Nouvelle journée</button>`}
+function bilan(){const d=S.day;const ok=d.stops.filter(s=>s.status==='ok');return `Bilan LastMile Dock · ${d.date} · ${S.name}
+Arrêts : ${d.stops.length} · livrés ${ok.length} (${ok.reduce((a,s)=>a+s.colis,0)} colis) · absents ${d.stops.filter(s=>s.status==='abs').length}
+Km prévus : ${d.km?d.km.toFixed(0):'?'} · km ordre de la liste : ${d.kmList?d.kmList.toFixed(0):'?'} · km compteur : ${d.kmEnd!=null&&d.kmStart!=null?d.kmEnd-d.kmStart:'?'}
+Départ ${d.startedAt||'?'} · fin ${d.endedAt||'?'}
+Avis : ${d.feedback||'(aucun)'}`}
+
+const VIEWS={1:vStep1,2:vStep2,3:vStep3,4:vStep4,5:vStep5,6:vStep6};
+function render(){renderSteps();renderXP();$('view').innerHTML=VIEWS[S.step]();const sms=$('sms');if(sms)sms.href='sms:?body='+encodeURIComponent(bilan())}
+
+/* ---------- dialogues : guide, réglages ---------- */
+const dlgOpen=h=>{$('dlg').innerHTML=h;$('ov').classList.add('on')};const dlgClose=()=>{$('ov').classList.remove('on');$('dlg').innerHTML=''};
+const ONB=[
+ ()=>`<h2>Salut ! Bienvenue sur LastMile Dock</h2><p>Cette appli t'aide à faire ta tournée plus vite : moins de km, moins de demi-tours, et tu sais toujours quel colis prendre.</p><p>Tu gagnes des points à chaque livraison. On commence ?</p><label class="sub" style="display:block;margin-top:10px">Ton prénom<input id="o-name" value="${esc(S.name)}" placeholder="Ton prénom"></label>`,
+ ()=>`<h2>Ton dépôt</h2><p>C'est le point de départ de tes tournées. Tape son adresse, ou appuie sur « Je suis au dépôt » si tu y es.</p><input id="o-dep" placeholder="Adresse du dépôt" value="${esc(S.depot?.label||'')}" autocomplete="off"><div class="sugg" id="o-sugg" hidden></div><button class="g w" id="o-gps" style="margin-top:8px">Je suis au dépôt</button><p class="note" id="o-ok">${S.depot?'Dépôt enregistré : '+esc(S.depot.label):''}</p><p class="note">Tu pourras aussi ajouter ton domicile plus tard pour finir ta tournée chez toi.</p>`,
+ ()=>`<h2>Étape 1 : la liste du jour</h2><p>Avant de toucher aux colis, filme la liste de ton PDA en la faisant défiler doucement, pouce sur le côté droit. L'appli lit les adresses toute seule.</p><video src="tuto-video-pda.mp4" autoplay muted loop playsinline></video><p class="note">Exemple réel, noms et adresses floutés. Si la lecture rate, tu peux taper ou dicter les adresses.</p>`,
+ ()=>`<h2>Étape 2 : chaque colis, un seul geste</h2><p>Au chargement, scanne avec ton PDA comme d'habitude, puis cherche le colis dans l'appli : elle te donne son numéro et sa place dans le camion.</p><div class="anim"><div class="pkg"></div><div class="phone"><i>N° 12</i></div></div>`,
+ ()=>`<h2>En tournée</h2><p>À chaque arrêt : un bouton pour ouvrir Waze ou Google Maps, puis <b>Livré</b>, <b>Absent</b> ou <b>Plus tard</b>. Pense aussi à photographier ton compteur au départ et au retour.</p><p>À la fin, donne ton avis à Antoine en un clic. C'est parti, ${esc(S.name||'')} !</p>`
+];
+let ob=0;
+function onb(i){ob=i;dlgOpen(`${ONB[i]()}<div class="dots">${ONB.map((_,k)=>`<i class="${k===i?'on':''}"></i>`).join('')}</div><div class="row">${i?'<button class="g" id="o-prev">Retour</button>':'<span></span>'}<button class="p" id="o-next">${i===ONB.length-1?'Commencer':'Suivant'}</button></div>`)}
+function tuto(k){dlgOpen(k===1?`<h2>Filmer la liste du PDA</h2><video src="tuto-video-pda.mp4" autoplay muted loop playsinline></video><p>Tiens le PDA bien droit, avec de la lumière, et fais défiler doucement du début à la fin de la liste.</p><button class="p w" data-close>J'ai compris</button>`:`<h2>Scanner un colis</h2><div class="anim"><div class="pkg"></div><div class="phone"><i>N° 12</i></div></div><p>1. Scan PDA comme d'habitude. 2. Tape le nom ou la rue de l'étiquette ici. 3. Écris le numéro sur le colis et range-le dans sa zone.</p><button class="p w" data-close>J'ai compris</button>`)}
+function settings(){dlgOpen(`<h2>Mes réglages</h2><label class="sub" style="display:block">Prénom<input id="s-name" value="${esc(S.name)}"></label>
+  <label class="sub" style="display:block;margin-top:8px">Dépôt<input id="s-dep" value="${esc(S.depot?.label||'')}" autocomplete="off"></label><div class="sugg" id="s-dsugg" hidden></div>
+  <label class="sub" style="display:block;margin-top:8px">Domicile (facultatif)<input id="s-home" value="${esc(S.home?.label||'')}" autocomplete="off"></label><div class="sugg" id="s-hsugg" hidden></div>
+  <div class="row" style="margin-top:12px"><button class="g" id="s-tuto">Revoir le guide</button><button class="p" data-close>Fermer</button></div>`)}
+
+/* ---------- autocomplétion ---------- */
+let acT;function ac(inp,box,pick){clearTimeout(acT);const q=inp.value.trim();if(q.length<5){box.hidden=true;return}
+  acT=setTimeout(async()=>{try{const r=await geocode(q,5);box.innerHTML=r.map((x,k)=>`<button type="button" data-k="${k}">${esc(x.label)}</button>`).join('');box.hidden=!r.length;box.onclick=e=>{const b=e.target.closest('button');if(!b)return;pick(r[+b.dataset.k]);box.hidden=true}}catch(e){box.innerHTML='<p class="note" style="padding:8px">Pas de réseau pour chercher l\'adresse.</p>';box.hidden=false}},350)}
+
+/* ---------- événements ---------- */
+document.addEventListener('input',e=>{const t=e.target;
+  if(t.id==='q')ac(t,$('sugg'),r=>{S.day.stops.push({id:Date.now(),key:norm(r.label),raw:t.value,label:r.label,lat:r.lat,lon:r.lon,score:r.score,colis:+$('qc').value||1,name:$('qn').value.trim(),dl:'',status:null});S.day.order=null;xp(5,'Adresse ajoutée');save();render();setTimeout(()=>$('q')?.focus(),50)});
+  if(t.id==='o-dep')ac(t,$('o-sugg'),r=>{S.depot=r;t.value=r.label;$('o-ok').textContent='Dépôt enregistré : '+r.label;save()});
+  if(t.id==='s-dep')ac(t,$('s-dsugg'),r=>{S.depot=r;t.value=r.label;save();toast('Dépôt enregistré')});
+  if(t.id==='s-home')ac(t,$('s-hsugg'),r=>{S.home=r;t.value=r.label;save();toast('Domicile enregistré')});
+  if(t.id==='s-name')S.name=t.value;
+  if(t.id==='find')showFound(findHits(t.value));
+  if(t.id==='note'){S.day.stops[S.day.order[S.day.run]].note=t.value}
+  if(t.id==='fb')S.day.feedback=t.value;
+  save()});
+document.addEventListener('change',async e=>{const t=e.target;
+  if(t.id==='in-vid'||t.id==='in-img'){if(t.files.length)await importFiles([...t.files])}
+  if(t.id==='st'){S.start=t.value;S.day.order=null;save();if(t.value==='gps')locate()}
+  if(t.id==='en'){S.end=t.value;S.day.order=null;save()}
+  if(t.id==='j1'){S.day.j1=t.checked;S.day.order=null;save()}
+  if(t.id==='odo-f'&&t.files[0]){try{setBusy('Lecture du compteur…');const w=await getWorker();const r=await w.recognize(t.files[0]);const m=(r.data.text.replace(/\s/g,' ').match(/\d{4,7}/g)||[]).sort((a,b)=>b.length-a.length)[0];setBusy('');if(m){$('odo-v').value=m;toast('Kilométrage lu : vérifie le chiffre')}else toast('Chiffre non lu, tape-le à la main')}catch(err){setBusy('');toast('Lecture impossible, tape le chiffre')}}
+  if(t.id==='lbl'&&t.files[0]){try{toast('Lecture de l\'étiquette…');const w=await getWorker();const r=await w.recognize(t.files[0]);const words=norm(r.data.text).split(' ').filter(x=>x.length>3);const d=S.day;let best=null,bs=0;d.order.forEach((i,k)=>{const s=d.stops[i];const hay=norm((s.name||'')+' '+(s.label||s.raw));const sc=words.filter(w=>hay.includes(w)).length;if(sc>bs){bs=sc;best=[k,s]}});showFound(best&&bs>=2?[best]:[])}catch(err){toast('Lecture impossible, tape le nom')}}
+});
+function locate(){if(!navigator.geolocation){toast('Position indisponible');return}navigator.geolocation.getCurrentPosition(p=>{S.gps={lat:p.coords.latitude,lon:p.coords.longitude,label:'Ma position'};save();toast('Position enregistrée')},()=>toast('Position refusée'),{enableHighAccuracy:true,timeout:10000})}
+async function calc(){const d=S.day;const st=pt(S.start),en=pt(S.end);if(!st){toast('Règle d\'abord ton dépôt');settings();return}if(S.end==='home'&&!S.home){toast('Règle ton domicile');settings();return}
+  const idx=d.stops.map((s,i)=>i).filter(i=>d.j1||!d.stops[i].dl||d.stops[i].dl===d.date);const list=idx.map(i=>d.stops[i]);if(!list.length){toast('Aucun arrêt à livrer');return}
+  setBusy('Calcul sur les vraies routes…');let r;try{r=await osrmTrip(list,st,en)}catch(e){r=localTrip(list,st,en)}
+  d.order=r.order.map(k=>idx[k]);d.km=r.km;d.dur=r.dur+list.length*3;d.approx=!!r.approx;
+  try{d.kmList=r.approx?null:await osrmRoute(list,st,en)}catch(e){d.kmList=null}
+  d.run=0;setBusy('');if(d.kmList&&d.kmList>d.km+1)badge('km');xp(20,'Tournée calculée');save();render()}
+document.addEventListener('click',async e=>{const t=e.target.closest('button,[data-step],a#sms');if(!t)return;const d=S.day;const id=t.id,ds=t.dataset;
+  if(ds.step){go(+ds.step);return}
+  if(ds.close!==undefined){dlgClose();render();return}
+  if(ds.tuto){tuto(+ds.tuto);return}
+  if(ds.set){settings();return}
+  if(id==='o-next'){if(ob===0){S.name=($('o-name').value||'').trim();if(!S.name){toast('Dis-moi ton prénom');return}}if(ob===1&&!S.depot){toast('Choisis ton dépôt dans la liste, ou appuie sur « Je suis au dépôt »');return}
+    if(ob<ONB.length-1){onb(ob+1)}else{S.onboarded=true;dlgClose();badge('setup');render()}save();return}
+  if(id==='o-prev'){onb(ob-1);return}
+  if(id==='o-gps'){if(!navigator.geolocation){toast('Position indisponible');return}navigator.geolocation.getCurrentPosition(p=>{S.depot={lat:p.coords.latitude,lon:p.coords.longitude,label:'Ma position au dépôt'};$('o-ok').textContent='Dépôt enregistré à ta position actuelle';save()},()=>toast('Autorise la position, ou tape l\'adresse'),{enableHighAccuracy:true,timeout:10000});return}
+  if(id==='s-tuto'){onb(0);return}
+  if(id==='paste'){dlgOpen(`<h2>Coller une liste</h2><p class="note">Une adresse par ligne, avec le code postal et la ville.</p><textarea id="pl" placeholder="52 route de Pont de Beauvoisin 73520 La Bridoire"></textarea><div class="row" style="margin-top:10px"><button class="g" data-close>Annuler</button><button class="p" id="pl-ok">Ajouter</button></div>`);return}
+  if(id==='pl-ok'){const lines=$('pl').value.split('\n').map(s=>s.trim()).filter(s=>s.length>6);let n=0;lines.forEach(l=>{const k=norm(l);if(!d.stops.some(s=>s.key===k)){d.stops.push({id:Date.now()+Math.random(),key:k,raw:l,label:'',lat:null,lon:null,score:0,colis:1,name:'',dl:'',status:null});n++}});dlgClose();toast(`${n} adresses ajoutées`);await geocodeMissing();return}
+  if(ds.fix){const s=d.stops[+ds.fix];dlgOpen(`<h2>Modifier l'arrêt</h2><input id="fx" value="${esc(s.label||s.raw)}" autocomplete="off"><div class="sugg" id="fxs" hidden></div><div class="row" style="margin-top:8px"><label class="sub">Colis<input id="fxc" type="number" value="${s.colis}"></label><label class="sub">Nom<input id="fxn" value="${esc(s.name||'')}"></label></div><div class="row" style="margin-top:10px"><button class="g" id="fx-del" data-i="${ds.fix}">Supprimer</button><button class="p" id="fx-ok" data-i="${ds.fix}">Enregistrer</button></div>`);
+    const inp=$('fx');inp.addEventListener('input',()=>ac(inp,$('fxs'),r=>{Object.assign(s,{label:r.label,lat:r.lat,lon:r.lon,score:1,key:norm(r.label)});inp.value=r.label}));return}
+  if(id==='fx-ok'){const s=d.stops[+ds.i];s.colis=+$('fxc').value||1;s.name=$('fxn').value.trim();d.order=null;dlgClose();save();render();return}
+  if(id==='fx-del'){d.stops.splice(+ds.i,1);d.order=null;dlgClose();save();render();return}
+  if(id==='clear'){if(t.dataset.sure){S.day=fresh();save();render()}else{t.dataset.sure=1;t.textContent='Sûr ? Touche encore'}return}
+  if(id==='to2'){go(2);return}
+  if(id==='calc'){await calc();return}
+  if(id==='to3'){go(3);return}
+  if(id==='to4'){d.loaded=true;xp(20,'Camion chargé');go(4);return}
+  if(id==='go5'){const v=+$('odo-v').value;if(!v){toast('Indique le kilométrage');return}d.kmStart=v;d.startedAt=new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});xp(10,'Compteur relevé');go(5);return}
+  if(ds.st){const o=d.order,i=o[d.run];if(ds.st==='skip'){o.splice(d.run,1);o.push(i);toast('Arrêt remis à la fin')}else{d.stops[i].status=ds.st;if(ds.st==='ok'){xp(10*d.stops[i].colis,'Livré !');badge('first');const n=d.stops.filter(s=>s.status==='ok').length;if(n===10)badge('ten')}else xp(3)}
+    while(d.run<o.length&&d.stops[o[d.run]].status)d.run++;if(d.run>=o.length/2)badge('half');if(d.run>=o.length)badge('all');save();render();scrollTo({top:0});return}
+  if(id==='to6'){go(6);return}
+  if(id==='fin'){const v=+$('odo-v').value;if(!v){toast('Indique le kilométrage');return}if(d.kmStart!=null&&v<d.kmStart){toast('Le chiffre doit être plus grand qu\'au départ ('+d.kmStart+')');return}d.kmEnd=v;d.endedAt=new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});badge('odo');save();render();return}
+  if(id==='copy'){try{await navigator.clipboard.writeText(bilan());toast('Bilan copié, colle-le dans un SMS à Antoine')}catch(err){toast('Copie impossible')}return}
+  if(id==='newday'){S.day=fresh();S.step=1;save();render();return}
+});
+$('ov').addEventListener('click',e=>{if(e.target.id==='ov'&&S.onboarded)dlgClose()});
+document.querySelector('.logo').addEventListener('click',settings);
+render();
+if(!S.onboarded)onb(0);
+}
+</script>
+</body>
+</html>
