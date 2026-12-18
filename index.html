@@ -107,7 +107,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const KEY='lmd-chauffeur-v1';
 const today=()=>{const d=new Date();return `${String(d.getDate()).padStart(2,'0')}/${String(d.getMonth()+1).padStart(2,'0')}/${d.getFullYear()}`};
 const fresh=()=>({stops:[],order:null,km:null,dur:null,kmList:null,run:0,kmStart:null,kmEnd:null,date:today(),j1:true,startedAt:null,endedAt:null,feedback:''});
-let S={name:'',depot:null,home:null,start:'depot',end:'depot',onboarded:false,xp:0,badges:[],step:1,day:fresh()};
+let S={role:'driver',company:'',drivers:[],name:'',depot:null,home:null,start:'depot',end:'depot',onboarded:false,xp:0,badges:[],step:1,day:fresh()};
 try{const s=JSON.parse(localStorage.getItem(KEY));if(s)S={...S,...s,day:{...fresh(),...s.day}}}catch(e){}
 if(S.day.date!==today()&&S.day.stops.length&&S.day.endedAt){S.day=fresh();S.step=1}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
@@ -189,14 +189,19 @@ async function importFiles(files){
 }
 
 /* ---------- vues ---------- */
-const STEPS=[[1,'Mes colis'],[2,'Ma tournée'],[3,'Chargement'],[4,'Départ'],[5,'Livraisons'],[6,'Retour']];
+const STEPS=()=>[...(S.role==='company'?[[0,'Entreprise']]:[]),[1,'Mes colis'],[2,'Ma tournée'],[3,'Chargement'],[4,'Départ'],[5,'Livraisons'],[6,'Retour']];
 function doneStep(k){const d=S.day;return k===1?d.stops.length>0&&d.stops.every(s=>s.lat!=null):k===2?!!d.order:k===3?!!d.loaded:k===4?d.kmStart!=null:k===5?d.order&&d.run>=d.order.length:k===6?!!d.endedAt:false}
-function renderSteps(){$('steps').innerHTML=STEPS.map(([k,l])=>`<button data-step="${k}" class="${doneStep(k)?'done':''}" aria-current="${S.step===k}">${k}. ${l}</button>`).join('')}
+function renderSteps(){$('steps').innerHTML=STEPS().map(([k,l])=>`<button data-step="${k}" class="${k&&doneStep(k)?'done':''}" aria-current="${S.step===k}">${k?k+'. ':''}${l}</button>`).join('')}
 function go(k){S.step=k;save();render();scrollTo({top:0})}
 function stopsList(order,opts={}){const d=S.day;const ids=order||d.stops.map((_,i)=>i);if(!ids.length)return '<p class="sub">Aucun arrêt pour le moment.</p>';
   return ids.map((i,k)=>{const s=d.stops[i];const warn=s.lat==null?'<span class="tag r">Introuvable</span>':s.score<.55?'<span class="tag r">À vérifier</span>':'';const j1=s.dl&&s.dl!==d.date?`<span class="tag n">Limite ${esc(s.dl.slice(0,5))}</span>`:'';
   return `<div class="stop"><span class="num">${order?k+1:'·'}</span><span><strong>${esc(s.label||s.raw)}</strong><br><span class="sub">${s.name?esc(s.name)+' · ':''}${s.colis} colis</span><br>${warn}${j1}${s.status==='ok'?'<span class="tag">Livré</span>':s.status==='abs'?'<span class="tag r">Absent</span>':''}</span>${opts.edit?`<span><button class="g sm" data-fix="${i}">Modifier</button></span>`:'<span></span>'}</div>`}).join('')}
 
+function vStep0(){const url=location.href.split('#')[0];
+  return `<div class="hl"><div class="sub">Compte entreprise</div><h1>${esc(S.company)}</h1><p>Ajoute tes chauffeurs-livreurs. Chacun reçoit un SMS avec le lien de l'appli et crée son compte chauffeur.</p></div>
+  <div class="box"><h3>Ajouter un chauffeur-livreur</h3><div class="row" style="margin-top:8px"><label class="sub">Prénom et nom<input id="d-name" placeholder="Ex. Loana"></label><label class="sub">Téléphone<input id="d-ph" type="tel" inputmode="tel" placeholder="06…"></label></div><button class="p w" id="d-add" style="margin-top:10px">Ajouter</button></div>
+  <div class="box"><h3>Mes chauffeurs-livreurs (${S.drivers.length})</h3>${S.drivers.length?S.drivers.map((d,i)=>`<div class="stop"><span class="num">${esc(d.name.slice(0,1).toUpperCase())}</span><span><strong>${esc(d.name)}</strong><br><span class="sub">${esc(d.phone||'Pas de téléphone')} · ajouté le ${esc(d.at)}</span></span><span style="display:grid;gap:6px"><a class="g sm" style="display:grid;place-items:center;border-radius:10px;text-decoration:none;color:var(--ink);font-weight:600" href="sms:${esc(d.phone)}?body=${encodeURIComponent(`Salut ${d.name}, voici l'appli LastMile Dock pour ta tournée : ${url} . Ouvre le lien sur ton téléphone et choisis « Chauffeur-livreur ».`)}">Inviter</a><button class="g sm" data-ddel="${i}">Retirer</button></span></div>`).join(''):'<p class="sub">Aucun chauffeur pour le moment.</p>'}</div>
+  <p class="note">Version de test : la liste reste sur ce téléphone. Le suivi des tournées de tes chauffeurs en direct arrivera avec les comptes en ligne.</p>`}
 function vStep1(){const d=S.day;const n=d.stops.length;
   return `<div class="hl"><div class="sub">Étape 1 sur 6</div><h1>Ajoute tes colis du jour</h1><p>Filme la liste du PDA, ou ajoute les adresses une par une. ${n?`<b>${n} arrêts</b> pour l'instant.`:''}</p><button class="help" data-tuto="1" style="color:var(--lime)">Revoir la vidéo d'exemple</button></div>
   <div class="meth">
@@ -265,13 +270,14 @@ Km prévus : ${d.km?d.km.toFixed(0):'?'} · km ordre de la liste : ${d.kmList?d.
 Départ ${d.startedAt||'?'} · fin ${d.endedAt||'?'}
 Avis : ${d.feedback||'(aucun)'}`}
 
-const VIEWS={1:vStep1,2:vStep2,3:vStep3,4:vStep4,5:vStep5,6:vStep6};
+const VIEWS={0:vStep0,1:vStep1,2:vStep2,3:vStep3,4:vStep4,5:vStep5,6:vStep6};
 function render(){renderSteps();renderXP();$('view').innerHTML=VIEWS[S.step]();const sms=$('sms');if(sms)sms.href='sms:?body='+encodeURIComponent(bilan())}
 
 /* ---------- dialogues : guide, réglages ---------- */
 const dlgOpen=h=>{$('dlg').innerHTML=h;$('ov').classList.add('on')};const dlgClose=()=>{$('ov').classList.remove('on');$('dlg').innerHTML=''};
 const ONB=[
- ()=>`<h2>Salut ! Bienvenue sur LastMile Dock</h2><p>Cette appli t'aide à faire ta tournée plus vite : moins de km, moins de demi-tours, et tu sais toujours quel colis prendre.</p><p>Tu gagnes des points à chaque livraison. On commence ?</p><label class="sub" style="display:block;margin-top:10px">Ton prénom<input id="o-name" value="${esc(S.name)}" placeholder="Ton prénom"></label>`,
+ ()=>`<h2>Salut ! Bienvenue sur LastMile Dock</h2><p>L'appli qui fait gagner du temps et des km sur chaque tournée. Tu gagnes des points à chaque livraison.</p><h3 style="margin-top:12px">Crée ton compte</h3><div class="row" style="margin-top:8px"><button type="button" class="${S.role==='driver'?'p':'g'}" data-role="driver">Chauffeur-livreur</button><button type="button" class="${S.role==='company'?'p':'g'}" data-role="company">Entreprise</button></div>
+  <label class="sub" style="display:block;margin-top:10px">Ton prénom<input id="o-name" value="${esc(S.name)}" placeholder="Ton prénom"></label>${S.role==='company'?`<label class="sub" style="display:block;margin-top:8px">Nom de l'entreprise<input id="o-co" value="${esc(S.company)}" placeholder="Ex. ALD Livraison"></label>`:''}`,
  ()=>`<h2>Ton dépôt</h2><p>C'est le point de départ de tes tournées. Tape son adresse, ou appuie sur « Je suis au dépôt » si tu y es.</p><input id="o-dep" placeholder="Adresse du dépôt" value="${esc(S.depot?.label||'')}" autocomplete="off"><div class="sugg" id="o-sugg" hidden></div><button class="g w" id="o-gps" style="margin-top:8px">Je suis au dépôt</button><p class="note" id="o-ok">${S.depot?'Dépôt enregistré : '+esc(S.depot.label):''}</p><p class="note">Tu pourras aussi ajouter ton domicile plus tard pour finir ta tournée chez toi.</p>`,
  ()=>`<h2>Étape 1 : la liste du jour</h2><p>Avant de toucher aux colis, filme la liste de ton PDA en la faisant défiler doucement, pouce sur le côté droit. L'appli lit les adresses toute seule.</p><video src="tuto-video-pda.mp4" autoplay muted loop playsinline></video><p class="note">Exemple réel, noms et adresses floutés. Si la lecture rate, tu peux taper ou dicter les adresses.</p>`,
  ()=>`<h2>Étape 2 : chaque colis, un seul geste</h2><p>Au chargement, scanne avec ton PDA comme d'habitude, puis cherche le colis dans l'appli : elle te donne son numéro et sa place dans le camion.</p><div class="anim"><div class="pkg"></div><div class="phone"><i>N° 12</i></div></div>`,
@@ -316,12 +322,15 @@ async function calc(){const d=S.day;const st=pt(S.start),en=pt(S.end);if(!st){to
   try{d.kmList=r.approx?null:await osrmRoute(list,st,en)}catch(e){d.kmList=null}
   d.run=0;setBusy('');if(d.kmList&&d.kmList>d.km+1)badge('km');xp(20,'Tournée calculée');save();render()}
 document.addEventListener('click',async e=>{const t=e.target.closest('button,[data-step],a#sms');if(!t)return;const d=S.day;const id=t.id,ds=t.dataset;
-  if(ds.step){go(+ds.step);return}
+  if(ds.step!==undefined){go(+ds.step);return}
+  if(id==='d-add'){const n=$('d-name').value.trim(),ph=$('d-ph').value.trim();if(!n){toast('Indique le prénom du chauffeur');return}S.drivers.push({name:n,phone:ph,at:new Date().toLocaleDateString('fr-FR')});xp(15,'Chauffeur ajouté');save();render();return}
+  if(ds.ddel){S.drivers.splice(+ds.ddel,1);save();render();return}
   if(ds.close!==undefined){dlgClose();render();return}
   if(ds.tuto){tuto(+ds.tuto);return}
   if(ds.set){settings();return}
-  if(id==='o-next'){if(ob===0){S.name=($('o-name').value||'').trim();if(!S.name){toast('Dis-moi ton prénom');return}}if(ob===1&&!S.depot){toast('Choisis ton dépôt dans la liste, ou appuie sur « Je suis au dépôt »');return}
-    if(ob<ONB.length-1){onb(ob+1)}else{S.onboarded=true;dlgClose();badge('setup');render()}save();return}
+  if(ds.role){S.name=($('o-name')?.value||S.name).trim();S.role=ds.role;onb(0);save();return}
+  if(id==='o-next'){if(ob===0){S.name=($('o-name').value||'').trim();if(!S.name){toast('Dis-moi ton prénom');return}if(S.role==='company'){S.company=($('o-co').value||'').trim();if(!S.company){toast("Indique le nom de l'entreprise");return}}}if(ob===1&&!S.depot){toast('Choisis ton dépôt dans la liste, ou appuie sur « Je suis au dépôt »');return}
+    if(ob<ONB.length-1){onb(ob+1)}else{S.onboarded=true;if(S.role==='company')S.step=0;dlgClose();badge('setup');render()}save();return}
   if(id==='o-prev'){onb(ob-1);return}
   if(id==='o-gps'){if(!navigator.geolocation){toast('Position indisponible');return}navigator.geolocation.getCurrentPosition(p=>{S.depot={lat:p.coords.latitude,lon:p.coords.longitude,label:'Ma position au dépôt'};$('o-ok').textContent='Dépôt enregistré à ta position actuelle';save()},()=>toast('Autorise la position, ou tape l\'adresse'),{enableHighAccuracy:true,timeout:10000});return}
   if(id==='s-tuto'){onb(0);return}
