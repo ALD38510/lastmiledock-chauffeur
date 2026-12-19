@@ -165,8 +165,13 @@ function localTrip(list,st,en){
 }
 
 /* ---------- lecture des écrans (OCR) ---------- */
-let worker=null;
-async function getWorker(){if(worker)return worker;if(!window.Tesseract)throw new Error('ocr');worker=await Tesseract.createWorker('fra');return worker}
+let worker=null,workerP=null,ocrLoad=null,reading=false,abortRead=false;
+let stopP=new Promise(()=>{}),stopKo=()=>{};
+const withTimeout=(p,ms,code)=>Promise.race([p,stopP,new Promise((_,ko)=>setTimeout(()=>ko(new Error(code)),ms))]);
+function getWorker(){if(worker)return Promise.resolve(worker);if(workerP)return workerP;if(!window.Tesseract)return Promise.reject(new Error('dl'));
+  workerP=Tesseract.createWorker('fra',1,{logger:m=>{if(m&&m.status&&!/recogniz/.test(m.status)){ocrLoad=m.progress||0;if(reading&&loadingMsg)setBusy(loadingMsg(),ocrLoad)}}}).then(w=>{worker=w;return w}).catch(err=>{workerP=null;throw err});return workerP}
+let loadingMsg=null;
+function preloadOcr(){if(worker||workerP)return;const c=navigator.connection;if(c&&(c.saveData||/2g/.test(c.effectiveType||'')))return;setTimeout(()=>{if(!worker&&!workerP&&window.Tesseract)getWorker().catch(()=>{})},2500)}
 const norm0=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().replace(/[^A-Z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
 const STREET=/\b(RUE|ROUTE|RTE|CHEMIN|CHE|IMPASSE|IMP|AVENUE|AV|ALLEE|PLACE|BD|BOULEVARD|LIEU|LIEUDIT|LIEU DIT|LOTISSEMENT|LOT|CHAUSSEE|QUAI|COURS|CLOS|HAMEAU|MONTEE|PASSAGE|SQUARE|RESIDENCE|CHEZ|ZA|ZI|ZONE)\b/;
 function parseText(txt){
@@ -182,22 +187,41 @@ function parseText(txt){
 function mergeParsed(list){let added=0;for(const p of list){const k=norm(p.raw);if(k.length<8)continue;if(S.day.stops.some(s=>s.key===k||(s.key&&sim(s.key,k)>.85)))continue;S.day.stops.push({id:Date.now()+Math.random(),key:k,raw:p.raw,name:p.name,dl:p.dl,colis:p.colis||1,label:'',lat:null,lon:null,score:0,status:null});added++}return added}
 function sim(a,b){const A=new Set(a.split(' ')),B=new Set(b.split(' '));let n=0;A.forEach(x=>{if(B.has(x))n++});return n/Math.max(A.size,B.size)}
 async function geocodeMissing(){const todo=S.day.stops.filter(s=>s.lat==null);let i=0;for(const s of todo){i++;setBusy(`Je place les adresses sur la carte : ${i} sur ${todo.length}`);try{const r=await geocode(s.raw,1);if(r[0]){Object.assign(s,{label:r[0].label,lat:r[0].lat,lon:r[0].lon,score:r[0].score})}else s.score=0}catch(e){s.err=1}}setBusy('');S.day.order=null;save();render()}
-let busy='';function setBusy(m){busy=m;const b=$('busy');if(b){b.textContent=m;b.hidden=!m}}
-async function ocrImages(blobs){const w=await getWorker();let txt='';let i=0;for(const b of blobs){i++;setBusy(`Lecture des images : ${i} sur ${blobs.length}`);const r=await w.recognize(b);txt+='\n'+r.data.text}return txt}
+let busy='',busyPct=null;function busyHTML(){return `${esc(busy)}${busyPct!=null?`<span class="prog" style="display:block"><i style="width:${Math.round(busyPct*100)}%"></i></span>`:''}${reading?'<button type="button" class="g sm" id="stopread" style="margin-top:6px">Arrêter et taper les adresses</button>':''}`}
+function setBusy(m,pct=null){busy=m;busyPct=m?pct:null;const b=$('busy');if(b){b.innerHTML=busyHTML();b.hidden=!m}}
+async function ocrImages(blobs){
+  loadingMsg=()=>`Téléchargement du lecteur d'écran (une seule fois) : ${Math.round((ocrLoad||0)*100)} %`;setBusy(loadingMsg(),ocrLoad||0);
+  const w=await withTimeout(getWorker().catch(()=>{throw new Error('dl')}),75000,'dl');loadingMsg=null;let txt='';let i=0,miss=0;
+  for(const b of blobs){if(abortRead)throw new Error('stop');i++;setBusy(`Lecture des images : ${i} sur ${blobs.length}`,i/blobs.length);
+    try{const r=await withTimeout(w.recognize(b),25000,'slow');txt+='\n'+r.data.text}catch(err){if(++miss>=3)throw new Error('slow')}}
+  return txt}
 async function videoFrames(file){
-  const v=document.createElement('video');v.muted=true;v.playsInline=true;v.src=URL.createObjectURL(file);
-  await new Promise((ok,ko)=>{v.onloadedmetadata=ok;v.onerror=ko});
-  const c=document.createElement('canvas');const sc=Math.min(1,1100/v.videoWidth);c.width=v.videoWidth*sc;c.height=v.videoHeight*sc;const g=c.getContext('2d');
-  const out=[];const step=1;for(let t=0.2;t<v.duration;t+=step){v.currentTime=t;await new Promise(r=>v.onseeked=r);g.filter='grayscale(1) contrast(1.4)';g.drawImage(v,0,0,c.width,c.height);out.push(await new Promise(r=>c.toBlob(r,'image/jpeg',.9)));setBusy(`Découpage de la vidéo : ${Math.round(t/v.duration*100)} %`)}
-  URL.revokeObjectURL(v.src);return out;
+  const v=document.createElement('video');v.muted=true;v.playsInline=true;v.preload='auto';v.style.cssText='position:fixed;left:0;top:0;width:2px;height:2px;opacity:0;pointer-events:none';v.src=URL.createObjectURL(file);document.body.appendChild(v);
+  try{
+    setBusy('Ouverture de la vidéo…',0);
+    await withTimeout(new Promise((ok,ko)=>{v.onloadedmetadata=ok;v.onerror=()=>ko(new Error('format'))}),15000,'format');
+    if(!v.videoWidth)await withTimeout(new Promise(ok=>{v.onloadeddata=ok}),8000,'format');
+    if(!isFinite(v.duration)){v.currentTime=1e7;await withTimeout(new Promise(ok=>{v.ondurationchange=ok;v.onseeked=ok}),6000,'format').catch(()=>{});}
+    if(!v.videoWidth||!isFinite(v.duration)||!v.duration)throw new Error('format');
+    const c=document.createElement('canvas');const sc=Math.min(1,1100/v.videoWidth);c.width=Math.round(v.videoWidth*sc);c.height=Math.round(v.videoHeight*sc);const g=c.getContext('2d');
+    const step=Math.max(1,v.duration/90);const out=[];let miss=0;
+    for(let t=0.2;t<v.duration;t+=step){if(abortRead)throw new Error('stop');
+      try{v.currentTime=t;await withTimeout(new Promise(r=>{v.onseeked=r}),6000,'seek');g.filter='grayscale(1) contrast(1.4)';g.drawImage(v,0,0,c.width,c.height);out.push(await new Promise(r=>c.toBlob(r,'image/jpeg',.9)))}catch(err){if(++miss>=4&&!out.length)throw new Error('format')}
+      setBusy(`Découpage de la vidéo : ${Math.round(t/v.duration*100)} %`,t/v.duration)}
+    if(!out.length)throw new Error('format');return out;
+  }finally{URL.revokeObjectURL(v.src);v.remove()}
 }
+const READ_ERR={format:"Ton téléphone n'arrive pas à ouvrir cette vidéo. Prends plutôt des photos de l'écran du PDA, ou tape ou dicte les adresses.",dl:"Le lecteur d'écran ne s'est pas téléchargé (réseau trop faible). Tape ou dicte tes adresses, ou réessaie en wifi.",slow:"La lecture est trop lente sur ce téléphone. Tape ou dicte tes adresses.",stop:"Lecture arrêtée. Tape ou dicte tes adresses ci-dessous."};
 async function importFiles(files){
-  try{setBusy('Préparation de la lecture…');let blobs=[];for(const f of files){if(f.type.startsWith('video'))blobs=blobs.concat(await videoFrames(f));else blobs.push(f)}
-    const txt=await ocrImages(blobs);const n=mergeParsed(parseText(txt));setBusy('');
-    if(!n){toast("Je n'ai pas réussi à lire d'adresse. Essaie avec plus de lumière, ou tape les adresses.");render();return}
+  reading=true;abortRead=false;stopP=new Promise((_,ko)=>{stopKo=()=>ko(new Error('stop'))});stopP.catch(()=>{});getWorker().catch(()=>{});
+  try{let blobs=[];for(const f of files){if(f.type.startsWith('video'))blobs=blobs.concat(await videoFrames(f));else blobs.push(f)}
+    const txt=await ocrImages(blobs);reading=false;const n=mergeParsed(parseText(txt));setBusy('');
+    if(!n){readFail("Je n'ai pas réussi à lire d'adresse. Essaie avec plus de lumière, ou tape les adresses.");return}
     toast(`${n} arrêts trouvés. Vérifie la liste !`);xp(20);await geocodeMissing()}
-  catch(e){setBusy('');toast('La lecture a échoué. Tape ou colle les adresses à la place.');render()}
+  catch(e){readFail(READ_ERR[e&&e.message]||"La lecture a échoué. Tape ou dicte les adresses à la place.")}
+  finally{reading=false;loadingMsg=null;stopP=new Promise(()=>{});stopKo=()=>{}}
 }
+function readFail(m){reading=false;setBusy('');render();dlgOpen(`<h2>Pas de souci</h2><p>${esc(m)}</p><p class="note">Astuce : appuie sur le micro du clavier pour dicter l'adresse, puis choisis-la dans la liste.</p><button class="p w" id="typeit">Taper ou dicter mes adresses</button>`)}
 
 /* ---------- vues ---------- */
 const STEPS=()=>[...(S.role==='company'?[[0,'Entreprise']]:[]),[1,'Mes colis'],[2,'Ma tournée'],[3,'Chargement'],[4,'Départ'],[5,'Livraisons'],[6,'Retour']];
@@ -219,7 +243,7 @@ function vStep1(){const d=S.day;const n=d.stops.length;
     <label><span class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#e6f5c8" stroke-width="2"><rect x="2" y="6" width="14" height="12" rx="2"/><path d="M16 10l6-3v10l-6-3z"/></svg></span><span>Filmer la liste du PDA (bêta)<small>Fais défiler la liste lentement, pouce à droite. La lecture prend environ 1 minute.</small></span><input type="file" accept="video/*" capture="environment" id="in-vid"></label>
     <label><span class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#e6f5c8" stroke-width="2"><rect x="3" y="6" width="18" height="14" rx="3"/><circle cx="12" cy="13" r="4"/><path d="M8 6l2-3h4l2 3"/></svg></span><span>Photos de l'écran ou de la feuille de route (bêta)<small>Une ou plusieurs photos</small></span><input type="file" accept="image/*" multiple id="in-img"></label>
   </div>
-  <p class="sub" id="busy" ${busy?'':'hidden'} style="font-weight:600;color:var(--deep)">${esc(busy)}</p>
+  <p class="sub" id="busy" ${busy?'':'hidden'} style="font-weight:600;color:var(--deep)">${busyHTML()}</p>
   <div class="box" style="margin-top:14px"><h3>Ajouter une adresse</h3><p class="note">Tape ou dicte avec le micro du clavier, puis choisis la bonne adresse dans la liste.</p>
     <input id="q" placeholder="Ex. 52 route de Pont de Beauvoisin La Bridoire" autocomplete="off"><div class="sugg" id="sugg" hidden></div>
     <div class="row" style="margin-top:8px"><label class="sub">Colis<input id="qc" type="number" min="1" value="1"></label><label class="sub">Nom (facultatif)<input id="qn" placeholder="Pour retrouver le colis"></label></div><label class="sub" style="display:block;margin-top:8px">Téléphone du client (facultatif)<input id="qp" type="tel" inputmode="tel" placeholder="Pour le prévenir de ton arrivée"></label>
@@ -233,7 +257,7 @@ function vStep2(){const d=S.day;const ops=(v,a)=>[['depot','Dépôt'],['home','C
   <div class="box"><div class="row"><label class="sub">Départ<select id="st">${ops('start',1)}</select></label><label class="sub">Arrivée<select id="en">${ops('end')}</select></label></div>
   <label style="display:flex;gap:10px;align-items:center;min-height:48px;margin-top:6px"><input type="checkbox" id="j1" style="width:22px;min-height:0" ${d.j1?'checked':''}> Inclure les colis avec une date limite plus tard</label>
   ${!S.home?'<button class="help" data-set="1">Régler mon adresse de domicile</button>':''}
-  <button class="p w" id="calc" style="margin-top:8px">${d.order?'Recalculer':'Calculer le meilleur ordre'}</button><p class="sub" id="busy" ${busy?'':'hidden'}>${esc(busy)}</p></div>
+  <button class="p w" id="calc" style="margin-top:8px">${d.order?'Recalculer':'Calculer le meilleur ordre'}</button><p class="sub" id="busy" ${busy?'':'hidden'}>${busyHTML()}</p></div>
   ${d.order?`<div class="hl pop"><div class="sub">Ta tournée optimisée${d.approx?' (calcul approximatif, réseau indisponible)':''}</div><div class="big">${d.km.toFixed(0)} km</div><div>environ ${Math.floor(d.dur/60)} h ${String(Math.round(d.dur%60)).padStart(2,'0')} de route · <b>${d.nGroups||d.order.length} arrêts</b> pour ${d.order.length} colis${d.nGroups&&d.nGroups<d.order.length?' (même lieu regroupé)':''}${d.kmList?` · <b>${Math.max(0,d.kmList-d.km).toFixed(0)} km de moins</b> que l'ordre de ta liste (${d.kmList.toFixed(0)} km)`:''}</div></div>
   <div class="box"><h3>Ordre de passage</h3>${stopsList(d.order)}</div><button class="a w" id="to3">Passer au chargement</button>`:''}`}
 
@@ -252,7 +276,7 @@ function zoneOf(k){const t=Math.ceil(S.day.order.length/3);return k<t?'Côté po
 function odo(which){const d=S.day;const v=which==='start'?d.kmStart:d.kmEnd;
   return `<div class="box"><h3>Photo du compteur</h3><p class="note">Prends le compteur en photo, l'appli essaie de lire le kilométrage. Vérifie et corrige le chiffre.</p>
   <label class="g" style="display:grid;place-items:center;min-height:56px;border-radius:14px;cursor:pointer;font-weight:600">Prendre la photo<input type="file" accept="image/*" capture="environment" id="odo-f" style="position:absolute;opacity:0;width:1px;height:1px"></label>
-  <p class="sub" id="busy" ${busy?'':'hidden'}>${esc(busy)}</p>
+  <p class="sub" id="busy" ${busy?'':'hidden'}>${busyHTML()}</p>
   <label class="sub" style="display:block;margin-top:8px">Kilométrage<input id="odo-v" type="number" inputmode="numeric" value="${v??''}" placeholder="Ex. 52485"></label></div>`}
 function vStep4(){return `<div class="hl"><div class="sub">Étape 4 sur 6</div><h1>C'est parti !</h1><p>Relève ton compteur avant de démarrer.</p></div>${odo('start')}<button class="a w" id="go5">Valider et démarrer la tournée</button>`}
 
@@ -274,7 +298,7 @@ function vStep5(){const d=S.day;const o=d.order;if(!o)return '<p>Calcule d\'abor
   <div class="prog"><i style="width:${done/o.length*100}%"></i></div>
   <div class="acts"><button class="a" data-st="ok">Livré</button><button class="g" data-st="abs">Absent</button><button class="g" data-st="skip">Plus tard</button></div></div>
   ${nx?`<div class="box"><div class="sub">Ensuite · environ ${eta()} min</div><strong>N° ${o.indexOf(d.stops.indexOf(nx))+1} · ${esc(nx.label||nx.raw)}</strong>${nxPh?`<a class="g" style="display:grid;place-items:center;min-height:48px;border-radius:14px;margin-top:8px;text-decoration:none;color:var(--ink);font-weight:600" href="sms:${esc(nx.phone)}?body=${encodeURIComponent(`Bonjour, votre livreur arrive dans environ ${eta()} minutes avec votre colis. Merci d'être présent.`)}">Prévenir ce client (SMS)</a>`:''}</div>`:''}
-  <div class="box"><h3>Un imprévu ?</h3><p class="note">Route bloquée, client qui veut être livré plus tard, détour : l'appli recalcule la suite depuis ta position.</p><button class="p w" id="recalc">Recalculer la suite</button><p class="sub" id="busy" ${busy?'':'hidden'}>${esc(busy)}</p></div>
+  <div class="box"><h3>Un imprévu ?</h3><p class="note">Route bloquée, client qui veut être livré plus tard, détour : l'appli recalcule la suite depuis ta position.</p><button class="p w" id="recalc">Recalculer la suite</button><p class="sub" id="busy" ${busy?'':'hidden'}>${busyHTML()}</p></div>
   <p class="note">Scanne toujours avec ton PDA comme d'habitude. Ici, un bouton suffit pour passer à la suite.</p>`}
 
 function stats(d){const ok=d.stops.filter(x=>x.status==='ok'),ab=d.stops.filter(x=>x.status==='abs');const n=ok.length+ab.length;const real=d.kmEnd!=null&&d.kmStart!=null?d.kmEnd-d.kmStart:null;
@@ -309,7 +333,7 @@ ${(()=>{const st=stats(d);return `Temps par arrêt : ${fmtMin(st.perStop)} · sc
 Avis : ${d.feedback||'(aucun)'}`}
 
 const VIEWS={0:vStep0,1:vStep1,2:vStep2,3:vStep3,4:vStep4,5:vStep5,6:vStep6};
-function render(){renderSteps();renderXP();$('view').innerHTML=VIEWS[S.step]();const sms=$('sms');if(sms)sms.href='sms:?body='+encodeURIComponent(bilan())}
+function render(){renderSteps();renderXP();$('view').innerHTML=VIEWS[S.step]();if(S.onboarded&&(S.step===1||S.step===3||S.step===4))preloadOcr();const sms=$('sms');if(sms)sms.href='sms:?body='+encodeURIComponent(bilan())}
 
 /* ---------- dialogues : guide, réglages ---------- */
 const dlgOpen=h=>{$('dlg').innerHTML=h;$('ov').classList.add('on')};const dlgClose=()=>{$('ov').classList.remove('on');$('dlg').innerHTML=''};
@@ -344,13 +368,13 @@ document.addEventListener('input',e=>{const t=e.target;
   if(t.id==='fb')S.day.feedback=t.value;
   save()});
 document.addEventListener('change',async e=>{const t=e.target;
-  if(t.id==='in-vid'||t.id==='in-img'){if(t.files.length)await importFiles([...t.files])}
+  if(t.id==='in-vid'||t.id==='in-img'){const fs=[...t.files];t.value='';if(reading){toast('Une lecture est déjà en cours');return}if(fs.length)await importFiles(fs)}
   if(t.id==='st'){S.start=t.value;S.day.order=null;save();if(t.value==='gps')locate()}
   if(t.id==='en'){S.end=t.value;S.day.order=null;save()}
   if(t.id==='j1'){S.day.j1=t.checked;S.day.order=null;save()}
-  if(t.id==='odo-f'&&t.files[0]){try{setBusy('Lecture du compteur…');const w=await getWorker();const r=await w.recognize(t.files[0]);const m=(r.data.text.replace(/\s/g,' ').match(/\d{4,7}/g)||[]).sort((a,b)=>b.length-a.length)[0];setBusy('');if(m){$('odo-v').value=m;toast('Kilométrage lu : vérifie le chiffre')}else toast('Chiffre non lu, tape-le à la main')}catch(err){setBusy('');toast('Lecture impossible, tape le chiffre')}}
+  if(t.id==='odo-f'&&t.files[0]){try{setBusy('Lecture du compteur…');const w=await withTimeout(getWorker(),45000,'dl');const r=await w.recognize(t.files[0]);const m=(r.data.text.replace(/\s/g,' ').match(/\d{4,7}/g)||[]).sort((a,b)=>b.length-a.length)[0];setBusy('');if(m){$('odo-v').value=m;toast('Kilométrage lu : vérifie le chiffre')}else toast('Chiffre non lu, tape-le à la main')}catch(err){setBusy('');toast('Lecture impossible, tape le chiffre')}}
   if(t.id==='m-ph'&&t.files[0]){try{pendingPhoto=await shrink(t.files[0]);$('m-prev').innerHTML=`<img src="${pendingPhoto}" style="width:100%;border-radius:10px;margin-top:8px" alt="">`}catch(err){toast('Photo illisible')}}
-  if(t.id==='lbl'&&t.files[0]){try{toast('Lecture de l\'étiquette…');const w=await getWorker();const r=await w.recognize(t.files[0]);const words=norm(r.data.text).split(' ').filter(x=>x.length>3);const d=S.day;let best=null,bs=0;d.order.forEach((i,k)=>{const s=d.stops[i];const hay=norm((s.name||'')+' '+(s.label||s.raw));const sc=words.filter(w=>hay.includes(w)).length;if(sc>bs){bs=sc;best=[k,s]}});showFound(best&&bs>=2?[best]:[])}catch(err){toast('Lecture impossible, tape le nom')}}
+  if(t.id==='lbl'&&t.files[0]){try{toast('Lecture de l\'étiquette…');const w=await withTimeout(getWorker(),45000,'dl');const r=await w.recognize(t.files[0]);const words=norm(r.data.text).split(' ').filter(x=>x.length>3);const d=S.day;let best=null,bs=0;d.order.forEach((i,k)=>{const s=d.stops[i];const hay=norm((s.name||'')+' '+(s.label||s.raw));const sc=words.filter(w=>hay.includes(w)).length;if(sc>bs){bs=sc;best=[k,s]}});showFound(best&&bs>=2?[best]:[])}catch(err){toast('Lecture impossible, tape le nom')}}
 });
 function locate(){if(!navigator.geolocation){toast('Position indisponible');return}navigator.geolocation.getCurrentPosition(p=>{S.gps={lat:p.coords.latitude,lon:p.coords.longitude,label:'Ma position'};save();toast('Position enregistrée')},()=>toast('Position refusée'),{enableHighAccuracy:true,timeout:10000})}
 let pendingPhoto=null;
@@ -371,6 +395,8 @@ document.addEventListener('click',async e=>{const t=e.target.closest('button,[da
   if(id==='d-add'){const n=$('d-name').value.trim(),ph=$('d-ph').value.trim();if(!n){toast('Indique le prénom du chauffeur');return}S.drivers.push({name:n,phone:ph,at:new Date().toLocaleDateString('fr-FR')});xp(15,'Chauffeur ajouté');save();render();return}
   if(ds.ddel){S.drivers.splice(+ds.ddel,1);save();render();return}
   if(ds.close!==undefined){dlgClose();render();return}
+  if(id==='stopread'){abortRead=true;stopKo();setBusy('Arrêt en cours…');return}
+  if(id==='typeit'){dlgClose();render();setTimeout(()=>{const q=$('q');if(q){q.scrollIntoView&&q.scrollIntoView({block:'center'});q.focus()}},60);return}
   if(ds.tuto){tuto(+ds.tuto);return}
   if(ds.set){settings();return}
   if(ds.role){S.name=($('o-name')?.value||S.name).trim();S.role=ds.role;onb(0);save();return}
