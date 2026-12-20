@@ -571,6 +571,8 @@ function acctHTML(){const L=LM();
     <div class="row" style="margin-top:8px"><button class="p" id="ac-join2">Rejoindre</button><button class="g" id="ac-out">Me déconnecter</button></div>`;
   return `<p class="note">Relie ton appli à ta société : ton gérant reçoit tes bilans, et tout le monde partage les codes et consignes des adresses.</p>
     <label class="sub" style="display:block;margin-top:6px">Ton prénom<input id="ac-name" value="${me}" autocomplete="given-name"></label>
+    <label class="sub" style="display:block;margin-top:6px">Ton nom<input id="ac-ln" autocomplete="family-name"></label>
+    <label class="sub" style="display:block;margin-top:6px">Ton téléphone<input id="ac-tel" type="tel" inputmode="tel" autocomplete="tel"></label>
     <label class="sub" style="display:block;margin-top:6px">Ton e-mail<input id="ac-mail" type="email" autocomplete="email" inputmode="email"></label>
     <label class="sub" style="display:block;margin-top:6px">Mot de passe (6 caractères minimum)<input id="ac-pw" type="password" autocomplete="current-password"></label>
     <label class="sub" style="display:block;margin-top:6px">Code de ta société <span class="sub">(donné par ton gérant)</span><input id="ac-code" value="${esc(joinCode)}" placeholder="Ex. K7P2QX" autocapitalize="characters" style="text-transform:uppercase"></label>
@@ -589,7 +591,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button');i
   const v=id=>($(id)?$(id).value.trim():'');b.disabled=true;
   try{
     if(b.id==='ac-join'||b.id==='ac-in'){const mail=v('ac-mail'),pw=$('ac-pw').value,code=v('ac-code').toUpperCase(),name=v('ac-name')||S.name;if(!mail||!pw)throw new Error('Mets ton e-mail et un mot de passe.');if(name&&!S.name){S.name=name;save()}
-      if(b.id==='ac-join'){if(!code)throw new Error('Il faut le code de ta société (demande-le à ton gérant).');try{await L.signUp(mail,pw)}catch(err){if(/already|existe/i.test(L.msg(err)))await L.signIn(mail,pw);else throw err}await L.join(code,name)}
+      if(b.id==='ac-join'){if(!code)throw new Error('Il faut le code de ta société (demande-le à ton gérant).');if(!name||!v('ac-ln')||!v('ac-tel'))throw new Error('Mets ton prénom, ton nom et ton téléphone.');try{await L.signUp(mail,pw)}catch(err){if(/already|existe/i.test(L.msg(err)))await L.signIn(mail,pw);else throw err}await L.join(code,name,{first_name:name,last_name:v('ac-ln'),phone:v('ac-tel'),email:mail})}
       else{await L.signIn(mail,pw);if(!L.company&&code)await L.join(code,name)}
       try{localStorage.removeItem('lmd-join')}catch(_){}toast(L.company?'Bienvenue chez '+L.company.name+' 🎉':'Connecté');xp(20,'Compte relié');pullNotes()}
     if(b.id==='ac-join2'){await L.join(v('ac-code').toUpperCase(),S.name);toast('Bienvenue chez '+L.company.name+' 🎉');pullNotes()}

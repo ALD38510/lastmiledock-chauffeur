@@ -1,5 +1,5 @@
 // LastMile Dock v2 : fonctionnement hors réseau
-const C='lmd-v2-4';
+const C='lmd-v2-5';
 const CORE=['./','./index.html','../tuto-video-pda.mp4','https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>Promise.all(CORE.map(u=>c.add(new Request(u,{mode:u.startsWith('http')?'no-cors':'same-origin'})).catch(()=>{}))))) ;self.skipWaiting()});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith('lmd-v2-')&&x!==C).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});

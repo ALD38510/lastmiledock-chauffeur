@@ -24,12 +24,12 @@
   async function loadCo() {
     L.companies = []; L.company = null;
     if (!L.user) return;
-    const { data, error } = await sb.from('members').select('company_id,role,name,companies(name)').eq('user_id', L.user.id);
+    const { data, error } = await sb.from('members').select('company_id,role,name,companies(name,kind,verified,kbis_path)').eq('user_id', L.user.id);
     if (error) throw error;
     L.companies = data || [];
     const pick = localStorage.getItem('lmd-co');
     const m = L.companies.find(x => x.company_id === pick) || L.companies[0];
-    L.company = m ? { id: m.company_id, name: (m.companies && m.companies.name) || '', role: m.role, me: m.name } : null;
+    L.company = m ? { id: m.company_id, name: (m.companies && m.companies.name) || '', kind: (m.companies && m.companies.kind) || 'societe', verified: !!(m.companies && m.companies.verified), kbis: (m.companies && m.companies.kbis_path) || '', role: m.role, me: m.name } : null;
   }
 
   L.init = async () => {
@@ -62,15 +62,26 @@
   };
   L.signOut = async () => { try { await sb.auth.signOut() } catch (e) {} L.user = null; L.company = null; L.companies = []; emit() };
 
-  L.createCompany = async (name, me) => {
-    const { data, error } = await sb.rpc('create_company', { p_name: name, p_me: me || '' });
+  L.createCompany = async (name, me, info) => {
+    const { data, error } = await sb.rpc('create_company', { p_name: name, p_me: me || '', p_info: info || {} });
     if (error) throw error;
     localStorage.setItem('lmd-co', data); await loadCo(); emit();
   };
-  L.join = async (code, me) => {
-    const { data, error } = await sb.rpc('join_company', { p_code: String(code).toUpperCase().trim(), p_me: me || '' });
+  L.join = async (code, me, info) => {
+    const { data, error } = await sb.rpc('join_company', { p_code: String(code).toUpperCase().trim(), p_me: me || '', p_info: info || {} });
     if (error) throw error;
     localStorage.setItem('lmd-co', data); await loadCo(); emit();
+  };
+  // Kbis : fichier privé dans le stockage, dossier = id de la société (gérant seulement)
+  L.uploadKbis = async (file) => {
+    if (!L.company) throw new Error('Créez d\'abord votre société.');
+    const ext = ((file.name || '').split('.').pop() || 'pdf').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 5) || 'pdf';
+    const path = `${L.company.id}/kbis-${Date.now()}.${ext}`;
+    const up = await sb.storage.from('kbis').upload(path, file, { upsert: false, contentType: file.type || undefined });
+    if (up.error) throw up.error;
+    const { error } = await sb.from('companies').update({ kbis_path: path }).eq('id', L.company.id);
+    if (error) throw error;
+    L.company.kbis = path; emit(); return path;
   };
   L.invite = async () => {
     const { data, error } = await sb.rpc('make_invite', { p_company: L.company.id, p_role: 'chauffeur' });

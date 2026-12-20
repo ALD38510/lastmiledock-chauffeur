@@ -21,6 +21,20 @@ create table if not exists public.members (
 );
 create index if not exists members_user_idx on public.members(user_id);
 
+-- Infos d'inscription (type de compte, SIRET, contact, Kbis)
+alter table public.companies add column if not exists kind text not null default 'societe' check (kind in ('societe','solo','ae'));
+alter table public.companies add column if not exists siret text;
+alter table public.companies add column if not exists naf text;
+alter table public.companies add column if not exists address text;
+alter table public.companies add column if not exists phone text;
+alter table public.companies add column if not exists email text;
+alter table public.companies add column if not exists kbis_path text;
+alter table public.companies add column if not exists verified boolean not null default false;
+alter table public.members add column if not exists first_name text not null default '';
+alter table public.members add column if not exists last_name text not null default '';
+alter table public.members add column if not exists phone text not null default '';
+alter table public.members add column if not exists email text not null default '';
+
 create table if not exists public.invites (
   code text primary key,
   company_id uuid not null references public.companies(id) on delete cascade,
@@ -66,6 +80,9 @@ drop policy if exists co_read on public.companies;
 create policy co_read on public.companies for select using (public.my_role(id) is not null);
 drop policy if exists co_update on public.companies;
 create policy co_update on public.companies for update using (public.my_role(id) = 'gerant');
+-- 'verified' ne se change que par l'équipe LastMile Dock (service_role), jamais par le gérant
+revoke update on public.companies from authenticated;
+grant update (name, address, phone, email, kbis_path) on public.companies to authenticated;
 
 drop policy if exists mb_read on public.members;
 create policy mb_read on public.members for select using (public.my_role(company_id) is not null);
@@ -94,27 +111,36 @@ drop policy if exists rc_delete on public.records;
 create policy rc_delete on public.records for delete using (
   owner = auth.uid() or public.my_role(company_id) = 'gerant');
 
--- Créer sa société (l'utilisateur devient gérant)
-create or replace function public.create_company(p_name text, p_me text) returns uuid
+-- Créer sa société (l'utilisateur devient gérant). p_info : kind (societe/solo/ae), siret, naf, address,
+-- phone, email, first_name, last_name. Un chauffeur seul ou un auto-entrepreneur a sa « société » d'une personne.
+drop function if exists public.create_company(text, text);
+create or replace function public.create_company(p_name text, p_me text, p_info jsonb default '{}'::jsonb) returns uuid
 language plpgsql security definer set search_path = public as $$
-declare cid uuid;
+declare cid uuid; k text := coalesce(nullif(p_info->>'kind',''),'societe'); sir text := regexp_replace(coalesce(p_info->>'siret',''),'\D','','g');
 begin
   if auth.uid() is null then raise exception 'Connexion requise'; end if;
-  insert into companies(name, created_by) values (trim(p_name), auth.uid()) returning id into cid;
-  insert into members(company_id, user_id, role, name) values (cid, auth.uid(), 'gerant', coalesce(trim(p_me),''));
+  if k not in ('societe','solo','ae') then raise exception 'Type de compte inconnu'; end if;
+  if k in ('societe','ae') and length(sir) <> 14 then raise exception 'SIRET invalide (14 chiffres)'; end if;
+  insert into companies(name, created_by, kind, siret, naf, address, phone, email)
+    values (left(trim(p_name),120), auth.uid(), k, nullif(sir,''), left(p_info->>'naf',10), left(p_info->>'address',300), left(p_info->>'phone',30), left(p_info->>'email',200))
+    returning id into cid;
+  insert into members(company_id, user_id, role, name, first_name, last_name, phone, email)
+    values (cid, auth.uid(), 'gerant', coalesce(trim(p_me),''), left(coalesce(p_info->>'first_name',''),80), left(coalesce(p_info->>'last_name',''),80), left(coalesce(p_info->>'phone',''),30), left(coalesce(p_info->>'email',''),200));
   return cid;
 end $$;
 
 -- Rejoindre une société avec un code d'invitation
-create or replace function public.join_company(p_code text, p_me text) returns uuid
+drop function if exists public.join_company(text, text);
+create or replace function public.join_company(p_code text, p_me text, p_info jsonb default '{}'::jsonb) returns uuid
 language plpgsql security definer set search_path = public as $$
 declare iv invites;
 begin
   if auth.uid() is null then raise exception 'Connexion requise'; end if;
   select * into iv from invites where code = upper(trim(p_code)) for update;
   if not found or iv.expires_at < now() or iv.uses >= iv.max_uses then raise exception 'Code invalide ou expiré'; end if;
-  insert into members(company_id, user_id, role, name) values (iv.company_id, auth.uid(), iv.role, coalesce(trim(p_me),''))
-    on conflict (company_id, user_id) do update set name = excluded.name;
+  insert into members(company_id, user_id, role, name, first_name, last_name, phone, email)
+    values (iv.company_id, auth.uid(), iv.role, coalesce(trim(p_me),''), left(coalesce(p_info->>'first_name',''),80), left(coalesce(p_info->>'last_name',''),80), left(coalesce(p_info->>'phone',''),30), left(coalesce(p_info->>'email',''),200))
+    on conflict (company_id, user_id) do update set name = excluded.name, first_name = excluded.first_name, last_name = excluded.last_name, phone = excluded.phone, email = excluded.email;
   update invites set uses = uses + 1 where code = iv.code;
   return iv.company_id;
 end $$;
@@ -134,11 +160,11 @@ begin
   return c;
 end $$;
 
-revoke all on function public.create_company(text,text) from public, anon;
-revoke all on function public.join_company(text,text) from public, anon;
+revoke all on function public.create_company(text,text,jsonb) from public, anon;
+revoke all on function public.join_company(text,text,jsonb) from public, anon;
 revoke all on function public.make_invite(uuid,text) from public, anon;
-grant execute on function public.create_company(text,text) to authenticated;
-grant execute on function public.join_company(text,text) to authenticated;
+grant execute on function public.create_company(text,text,jsonb) to authenticated;
+grant execute on function public.join_company(text,text,jsonb) to authenticated;
 grant execute on function public.make_invite(uuid,text) to authenticated;
 grant execute on function public.my_role(uuid) to authenticated;
 
@@ -147,3 +173,16 @@ create or replace function public.touch() returns trigger language plpgsql as $$
 begin new.updated_at := now(); return new; end $$;
 drop trigger if exists records_touch on public.records;
 create trigger records_touch before update on public.records for each row execute function public.touch();
+
+-- Kbis : stockage privé (dossier = id de la société), lisible et déposable par le gérant seulement
+do $$ begin
+  if exists (select 1 from information_schema.schemata where schema_name = 'storage') then
+    insert into storage.buckets (id, name, public) values ('kbis', 'kbis', false) on conflict (id) do nothing;
+    drop policy if exists kbis_insert on storage.objects;
+    create policy kbis_insert on storage.objects for insert to authenticated
+      with check (bucket_id = 'kbis' and public.my_role(((storage.foldername(name))[1])::uuid) = 'gerant');
+    drop policy if exists kbis_read on storage.objects;
+    create policy kbis_read on storage.objects for select to authenticated
+      using (bucket_id = 'kbis' and public.my_role(((storage.foldername(name))[1])::uuid) = 'gerant');
+  end if;
+end $$;
