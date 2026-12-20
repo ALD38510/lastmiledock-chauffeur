@@ -120,6 +120,17 @@ svg.map{width:100%;height:auto;display:block;background:light-dark(#eef4f0,#0f20
 @media(prefers-reduced-motion:no-preference){.bar i,.prog i{transition:width .3s}}
 #chauffeur:not([data-cv="codes"]) .ct-codes,#chauffeur:not([data-cv="me"]) .ct-me{display:none}
 #chauffeur:not([data-cv="tour"])>:not(#ctab):not(.ct-codes):not(.ct-me){display:none!important}
+.hello{display:flex;flex-wrap:wrap;align-items:center;gap:14px;background:var(--deep);color:#fff;border-radius:20px;padding:18px 20px;margin-bottom:14px}
+.hello b{display:block;font:700 22px "Inter Tight",sans-serif}.hello span{color:var(--lime)}
+.ring{margin-left:auto;width:62px;height:62px;border-radius:50%;background:conic-gradient(var(--lime) calc(var(--v)*1%),rgba(255,255,255,.15) 0);display:grid;place-items:center;flex:none}
+.ring i{width:48px;height:48px;border-radius:50%;background:var(--deep);display:grid;place-items:center;font-style:normal;font-weight:700}.ring i::after{content:"%";font-size:11px}
+.todo{display:grid;gap:8px;margin-bottom:16px}.todo button{display:flex;align-items:center;gap:12px;text-align:left;background:light-dark(#fff4f1,#2a1612);color:var(--ink);border:1px solid var(--coral);border-radius:14px;padding:12px 14px;font-weight:600;min-height:52px}
+.todo button span{font-size:22px}.todo button b{margin-left:auto;font-size:20px;color:var(--coral)}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px}
+.tile{position:relative;display:grid;place-items:center;gap:6px;min-height:118px;border-radius:20px;background:var(--card);border:1px solid light-dark(#dfe8e4,#1f332d);color:var(--ink);font-weight:600;text-align:center;padding:14px;transition:transform .12s}
+.tile:active{transform:scale(.96)}.tile .em{font-size:34px}.tile i{position:absolute;top:8px;right:10px;background:var(--coral);color:#fff;font-style:normal;border-radius:99px;min-width:22px;height:22px;display:grid;place-items:center;font-size:12px}
+.mini{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;width:100%}.mini button{background:rgba(255,255,255,.1);color:var(--lime);border-radius:14px;padding:10px 6px;font-size:12px;text-align:center;line-height:1.3}.mini b{display:block;color:#fff;font:700 18px "Inter Tight",sans-serif}
+.gt-t{font:700 20px "Inter Tight",sans-serif;align-self:center;margin-left:6px}
 </style>
 </head>
 <body>
@@ -345,7 +356,7 @@ function rTours(){
   $('gz-new').textContent=eur(g.np,3);
   $('gz-gain').innerHTML=`Gazole ${g.var>=0?'+':''}${g.var.toFixed(1)} % depuis la signature · <b>${g.d>=0?'+':''}${eur(g.gain)} par mois</b> sur ${g.col.toLocaleString('fr-FR')} colis`;
   const pen=S.pens.filter(p=>p.ok&&p.s==='todo').reduce((a,p)=>a+p.v,0);
-  $('k-r').textContent=eur(Math.max(0,g.gain)+pen);
+  $('k-r').textContent=eur(Math.max(0,g.gain)+pen);syncMini();
   $('lastrun').textContent=S.lastRun?`Dernière tournée remontée par le chauffeur : Chambéry centre, ${S.lastRun.col} colis livrés, ${S.lastRun.km} km au compteur (photos de début et fin jointes).`:'Les colis livrés et les km relevés au compteur par les chauffeurs remontent ici chaque soir.';
 }
 const PF=[['todo','À traiter'],['sent','Contestées'],['won','Récupérées']];
@@ -555,7 +566,7 @@ const TODAY=new Date();const dd=(y,m,d)=>new Date(y,m-1,d);const fd=d=>d.toLocal
 const days=d=>Math.round((d-TODAY)/864e5);
 const due=d=>{const n=days(d);return n<0?`<span class="tag r">Dépassé depuis ${-n} j</span>`:n<=30?`<span class="tag r">Dans ${n} j</span>`:n<=60?`<span class="tag n">Dans ${n} j</span>`:`<span class="tag">OK</span>`};
 const Y=TODAY.getFullYear();
-const G0={gtab:'marge',clock:11.5,
+const G0={gtab:'home',clock:11.5,
   live:[{d:'Karim',done:92,tot:150,h0:7.75,late:0},{d:'Julie',done:61,tot:135,h0:8,late:0},{d:'Mehdi',done:38,tot:125,h0:8.25,late:0},{d:'Sarah',done:55,tot:115,h0:7.5,late:0},{d:'Thomas',done:40,tot:98,h0:8,late:0}],
   plan:null,
   veh:[{n:'Renault Master 20 m³',im:'FX-218-KL',km:98400,ct:dd(Y+1,1,14),as:dd(Y+1,3,31),ent:100000},{n:'Renault Master 12 m³',im:'GA-547-PT',km:61200,ct:dd(Y+1,6,2),as:dd(Y+1,3,31),ent:60000},{n:'Fiat Ducato 13 m³',im:'FB-903-RS',km:142900,ct:dd(Y,12,28),as:dd(Y+1,1,15),ent:150000},{n:'Peugeot Boxer 12 m³',im:'GD-112-HN',km:35800,ct:dd(Y+2,4,20),as:dd(Y+1,1,15),ent:40000},{n:'Citroën Jumper 12 m³',im:'FE-660-AZ',km:118300,ct:dd(Y+1,2,8),as:dd(Y,12,24),ent:120000}],
@@ -563,6 +574,7 @@ const G0={gtab:'marge',clock:11.5,
   fact:null};
 let G=JSON.parse(JSON.stringify(G0),(k,v)=>typeof v==='string'&&/^\d{4}-\d\d-\d\dT/.test(v)?new Date(v):v);
 try{const g=JSON.parse(localStorage.getItem('lmd-patron-v1'),(k,v)=>typeof v==='string'&&/^\d{4}-\d\d-\d\dT/.test(v)?new Date(v):v);if(g)G={...G,...g}}catch(e){}
+if(!G.ui2){G.gtab='home';G.ui2=1}
 const gsave=()=>{try{localStorage.setItem('lmd-patron-v1',JSON.stringify(G))}catch(e){}};
 if(!G.plan)G.plan=S.tours.map((t,i)=>DAYS.map((_,j)=>j===5&&i>2?'—':(j===2&&i===1?'Inès':DRV[i%5])));
 const monday=()=>{const d=new Date(TODAY);const w=(d.getDay()+6)%7;d.setDate(d.getDate()-w+7);d.setHours(0,0,0,0);return d};
@@ -767,8 +779,20 @@ function vDocs(){const all=G.docs.flatMap(([n,ds])=>ds.filter(x=>x[1]&&days(x[1]
     <span style="display:grid;gap:6px"><select data-ctype="${esc(n)}" style="min-height:40px;width:auto"><option ${c&&c.t==='CDI'?'selected':''}>CDI</option><option ${c&&c.t==='CDD'?'selected':''}>CDD</option></select>${fileBtn(c?'Nouveau contrat':'Déposer le contrat',`data-cct="${esc(n)}"`)}${miss.length?`<button class="g sm" data-remind="${esc(n)}">Relancer</button>`:''}</span></div>`}).join('')}
   <p class="note">Rappel 60 jours avant la fin d'un permis, d'une pièce d'identité, d'un CDD ou d'une visite médicale. Ces documents contiennent des données personnelles : ils sont chiffrés et réservés au gérant et au salarié concerné.</p></div>${payBox()}${ctBox()}`}
 const GV={equipe:vEquipe,msg:vMsg,aide:vAide,live:vLive,plan:vPlan,veh:vVeh,fact:vFact,mois:vMois,docs:vDocs};
-function rG(){rCPlan();$('gtab').innerHTML=GT.map(([k,l])=>`<button class="chip" data-gt="${k}" aria-pressed="${G.gtab===k}">${l}</button>`).join('');
-  $('gv-marge').hidden=G.gtab!=='marge';$('gv-marge').style.display=G.gtab==='marge'?'':'none';$('gx').innerHTML=G.gtab==='marge'?'':GV[G.gtab]()}
+const TILE={marge:['💶','Marge et gazole'],live:['📍','En direct'],plan:['🗓️','Planning'],veh:['🚚','Véhicules'],fact:['🧾','Contrôle facture'],mois:['📊','Mon mois'],docs:['📁','Documents'],equipe:['🏆','Classement et primes'],msg:['💬','Messages'],aide:['⚖️','Juridique et paie']};
+function gTodo(){const t=[];const pn=S.pens.filter(p=>p.s==='todo').length;if(pn)t.push(['fact',`${pn} pénalité${pn>1?'s':''} à contester`,'🧾',pn]);
+  const cg=(G.conges||[]).filter(c=>c.s==='att').length;if(cg)t.push(['plan',`${cg} demande${cg>1?'s':''} de congés`,'🌴',cg]);
+  const ms=Object.values(G.msgs||{}).flat().filter(m=>m.f==='c'&&!m.read).length;if(ms)t.push(['msg',`${ms} message${ms>1?'s':''} de chauffeurs`,'💬',ms]);return t}
+function gBadge(k){return gTodo().filter(x=>x[0]===k).reduce((a,x)=>a+x[3],0)||''}
+function vHome(){const T=gTodo();const h=new Date().getHours();const hi=h<12?'Bonjour':h<18?'Bon après-midi':'Bonsoir';
+  return `<div class="hello"><div><b>${hi} 👋</b><span>${T.length?`${T.length} chose${T.length>1?'s':''} à regarder aujourd'hui`:'Tout est à jour, bravo 🎉'}</span></div><div class="mini"><button data-gt="marge"><b id="mk-m"></b>marge / mois</button><button data-gt="marge"><b id="mk-p"></b>tournées en perte</button><button data-gt="fact"><b id="mk-r"></b>à récupérer</button></div></div>
+  ${T.length?`<div class="todo">${T.map(([k,l,e])=>`<button data-gt="${k}"><span>${e}</span>${l}<b>›</b></button>`).join('')}</div>`:''}
+  <div class="tiles">${GT.map(([k])=>{const [e,l]=TILE[k];const b=gBadge(k);return `<button class="tile" data-gt="${k}"><span class="em">${e}</span>${l}${b?`<i>${b}</i>`:''}</button>`}).join('')}</div>`}
+function syncMini(){['m','p','r'].forEach(k=>{const e=document.getElementById('mk-'+k);if(e)e.textContent=document.getElementById('k-'+k).textContent})}
+function rG(){rCPlan();const home=G.gtab==='home';
+  $('gtab').innerHTML=home?'':`<button class="chip" data-gt="home">← Accueil</button><span class="gt-t">${TILE[G.gtab][0]} ${TILE[G.gtab][1]}</span>`;
+  document.querySelector('#gerant .lead').style.display=G.gtab==='marge'?'':'none';document.querySelector('#gerant .ex').style.display=G.gtab==='marge'?'':'none';
+  $('gv-marge').hidden=G.gtab!=='marge';$('gv-marge').style.display=G.gtab==='marge'?'':'none';$('gx').innerHTML=home?vHome():G.gtab==='marge'?'':GV[G.gtab]();syncMini()}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-onb],[data-punch],[data-cgask],[data-cg],[data-pv],[data-exp],[data-inv],[data-camrent],[data-payread],[data-nadd],[data-nedit],[data-nsave],[data-ncancel],[data-rp],[data-mto],[data-send],#ck-send,#fr-add,[data-cam],[data-gt],[data-pl],[data-vkm],[data-vent],#g-tick,#g-claim,[data-ics],[data-plsms],[data-cread],[data-remind],[data-ctt],#ct-send,[data-aide]');if(!b)return;const ds=b.dataset;
   if(ds.onb){const me=G.me||'Karim';G.onb[me]=[...new Set([...(G.onb[me]||[]),ds.onb])];gsave();rG();if(ds.onb.startsWith('video'))dlg('Tuto vidéo','Prototype : la vidéo de 1 minute se lance ici.',RULES.find(r=>r[0]===ds.onb)[1],'J\'ai compris',null);return}
   if(ds.punch){const me=G.me||'Karim';const t=new Date().toTimeString().slice(0,5);const H=G.hours[me]=G.hours[me]||[];const r=H.find(x=>x[0]===todayD());if(ds.punch==='in'&&!r)H.push([todayD(),t,null]);if(ds.punch==='out'&&r)r[2]=t;gsave();rG();return}
@@ -803,7 +827,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-onb],[data
       if(w){window.open(gcal(ds.ics,w),'_blank','noopener');return}
       dlg('Ajouter à mon agenda','Le téléchargement n\'est pas possible ici. Dans l\'appli, ce fichier s\'ouvre directement dans Calendrier (iPhone) ou Google Agenda (Android).',t,'Fermer',null)})();return}
   if(ds.plsms){const ws=weekOf(ds.plsms);dlg('Envoyer le planning',`Message prêt pour ${ds.plsms} (prototype : rien n'est envoyé).`,`Salut ${ds.plsms}, ton planning de la semaine :\n${ws.map(w=>`${w.dn} ${w.day.toLocaleDateString('fr-FR')} : ${w.tour||'repos'}`).join('\n')}\nTu le retrouves aussi dans l'appli LastMile Dock, onglet Chauffeur.`,'Copier',null);return}
-  if(ds.gt){G.gtab=ds.gt}
+  if(ds.gt){G.gtab=ds.gt;scrollTo(0,0)}
   else if(ds.pl){const [i,j]=ds.pl.split('-').map(Number);const opts=[...DRV,'Absent','—'];const cur=G.plan[i][j];const nx=opts[(opts.indexOf(cur)+1)%opts.length];if(nx==='Absent'){G.absW=G.absW||{};G.absW[i+'-'+j]=cur}G.plan[i][j]=nx}
   else if(ds.vkm){G.veh[+ds.vkm].km+=500}
   else if(ds.vent){const v=G.veh[+ds.vent];v.ent=Math.ceil((v.km+1)/20000)*20000+20000}

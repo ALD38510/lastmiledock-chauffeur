@@ -88,6 +88,10 @@ video{width:100%;max-height:46vh;border-radius:14px;background:#000;display:bloc
 .grp label{display:flex;gap:10px;align-items:center;min-height:44px;border-top:1px solid rgba(255,255,255,.15)}.grp input{width:22px;min-height:0}
 .vs{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;padding:8px 0;border-top:1px solid var(--line)}.vs:first-of-type{border-top:0}
 .rank{display:grid;grid-template-columns:30px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}.bad{color:var(--bad)}
+.metiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:14px}
+.metile{display:grid;place-items:center;gap:4px;min-height:92px;border-radius:18px;background:var(--card);border:1px solid var(--line);color:var(--ink);font-weight:600;font-size:13px;text-align:center;padding:10px 6px;transition:transform .12s}
+.metile span{font-size:28px}.metile:active{transform:scale(.95)}.metile[aria-pressed="true"]{background:var(--deep);color:#fff;border-color:var(--deep)}
+.box[hidden]{display:none}
 </style>
 </head>
 <body>
@@ -374,7 +378,13 @@ Retours au dépôt : ${r.map(([k,x])=>`N°${k+1} ${x.name||(x.label||x.raw).spli
 Code gérant (à coller dans l'onglet Entreprise) : LMD1:${b64e(report(d))}`:''}`}
 
 const VIEWS={me:vMe,0:vStep0,1:vStep1,2:vStep2,3:vStep3,4:vStep4,5:vStep5,6:vStep6};
-function render(){renderSteps();renderXP();$('view').innerHTML=VIEWS[S.step]();if(S.onboarded&&(S.step===1||S.step===3||S.step===4))preloadOcr();const sms=$('sms');if(sms)sms.href='sms:?body='+encodeURIComponent(bilan())}
+const ME_IC={'Mes heures':'⏱️','Check du camion au départ':'🚚','Frais et carburant':'⛽','Mes documents':'📁','Contacter le gérant':'📞','Demander des congés':'🌴','Mon planning':'🗓️'};let meSec=null;
+function meTiles(){const v=$('view');const boxes=[...v.querySelectorAll(':scope > .box')].filter(b=>{const h=b.querySelector('h3');return h&&ME_IC[h.textContent.trim()]});if(!boxes.length)return;
+  const g=document.createElement('div');g.className='metiles';
+  boxes.forEach(b=>{const t=b.querySelector('h3').textContent.trim();const k=document.createElement('button');k.type='button';k.className='metile';k.setAttribute('aria-pressed',meSec===t);k.innerHTML=`<span>${ME_IC[t]}</span>${t.replace('au départ','').replace('Demander des congés','Congés').replace('Contacter le gérant','Mon gérant')}`;
+    k.addEventListener('click',()=>{meSec=meSec===t?null:t;render();if(meSec)setTimeout(()=>{const o=[...$('view').querySelectorAll(':scope > .box')].find(x=>!x.hidden&&x.querySelector('h3')?.textContent.trim()===meSec);o&&o.scrollIntoView({behavior:'smooth',block:'start'})},30)});g.appendChild(k);b.hidden=meSec!==t});
+  boxes[0].before(g)}
+function render(){renderSteps();renderXP();$('view').innerHTML=VIEWS[S.step]();if(S.step==='me')meTiles();if(S.onboarded&&(S.step===1||S.step===3||S.step===4))preloadOcr();const sms=$('sms');if(sms)sms.href='sms:?body='+encodeURIComponent(bilan())}
 
 /* ---------- dialogues : guide, réglages ---------- */
 const dlgOpen=h=>{$('dlg').innerHTML=h;$('ov').classList.add('on')};const dlgClose=()=>{$('ov').classList.remove('on');$('dlg').innerHTML=''};
@@ -408,7 +418,7 @@ function wxBox(){const w=S.wx;if(!w||w.date!==isoD()){loadWx();return ''}const A
   return A.length?`<div class="hl" style="background:var(--coral);color:#1a0a06"><b>Alerte météo autour du dépôt</b><br>${A.map(esc).join('<br>')}</div>`:`<p class="note" style="margin:0 0 10px">Météo autour du dépôt : ${Math.round(w.tmin)} à ${Math.round(w.tmax)} °C, pas d'alerte aujourd'hui.</p>`}
 function vMe(){const d=S.day;S.docs=S.docs||{};const F=d.frais||[];const ck=d.check;const tot=F.reduce((a,f)=>a+f.e,0);
   const H=(S.hours||{})[isoD()];
-  return `${wxBox()}<div class="hl"><div class="sub">Mon espace</div><h1>${esc(S.name||'Chauffeur')}</h1><p>Heures, check du camion, frais, congés, documents et contact avec le gérant.</p></div>
+  return `${wxBox()}<div class="hl"><div class="sub">Mon espace</div><h1>${esc(S.name||'Chauffeur')}</h1><p>Touche une tuile 👇</p></div>
   <div class="box"><h3>Mes heures</h3><div class="row" style="margin-top:8px"><button class="p" id="h-in" ${H?'disabled':''}>${H?`Début : ${H[0]}`:'Pointer le début'}</button><button class="a" id="h-out" ${!H||H[1]?'disabled':''}>${H&&H[1]?`Fin : ${H[1]}`:'Pointer la fin'}</button></div>
    <p class="note">Aujourd'hui : ${H&&H[1]?hf(tm(H[1])-tm(H[0])):H?'en cours':'pas encore pointé'} · cette semaine : <b>${hf(weekMin())}</b>. Les heures partent dans ton bilan du soir.</p></div>
   <div class="box"><h3>Check du camion au départ</h3><p class="note">4 photos et quelques cases avant de partir. En cas de rayure, on sait quand elle est apparue.</p>
