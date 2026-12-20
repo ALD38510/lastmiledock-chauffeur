@@ -152,6 +152,7 @@ button:not(:disabled):active{transform:scale(.97)}button{transition:transform .0
 #plsheet .pin{background:var(--bg);width:min(560px,100%);border-radius:22px 22px 0 0;padding:10px 16px 18px;max-height:85vh;overflow:auto}.pgrab{width:44px;height:5px;border-radius:9px;background:#ccc;margin:0 auto 10px}
 #plsheet h3{margin:0}.popts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}.popts button{display:grid;gap:2px;min-height:62px;border-radius:14px;background:var(--card);border:1px solid light-dark(#dfe8e4,#1f332d);color:var(--ink);font-weight:700;font-size:16px}
 .popts small{font-weight:400;color:var(--mute);font-size:12px}.popts .on{background:var(--deep);color:#fff;border-color:var(--deep)}.popts .on small{color:var(--lime)}.popts .pab{border-color:var(--coral)}
+.bignum{width:100%;font:700 34px/1.2 inherit;letter-spacing:2px;text-align:center;padding:14px;border-radius:16px;border:2px solid var(--lime);margin-top:8px;background:#fff;color:#0f1f1b}
 </style>
 </head>
 <body>
@@ -518,13 +519,15 @@ function rRun(){
   if(S.run===-1){b.hidden=true;$('go').hidden=false;return}
   $('go').hidden=true;b.hidden=false;b.className='run';
   const done=Object.keys(S.status).length;
-  const odo=(t,v,btn)=>`<div class="sub" style="color:var(--lime)">${t}</div><div class="addr">Photo du compteur</div><p style="margin:0">Prenez le compteur en photo : l'appli lit le kilométrage. Corrigez-le si besoin.</p>
-  <div class="row" style="margin-top:12px"><label class="f" style="color:#cfe6dc;text-align:center;place-items:center;border:2px dashed rgba(255,255,255,.35);border-radius:12px;padding:10px;cursor:pointer">Prendre la photo<input type="file" accept="image/*" id="odo-f" style="position:absolute;opacity:0;width:1px;height:1px"></label><label class="f" style="color:#cfe6dc">Kilométrage<input type="number" id="odo-v" value="${v??''}" placeholder="Ex. 84512"></label></div>
-  <p class="note" id="odo-s" style="color:#cfe6dc">${S.odoPic?'Photo enregistrée, kilométrage lu.':'Photo gardée comme preuve pour le gérant.'}</p><div class="acts" style="grid-template-columns:1fr"><button class="a" id="odo-ok">${btn}</button></div>`;
+  const odo=(t,v,btn)=>{const pre=v??(S.run===-2?S.lastKm:null);const ph=S.run!==-2&&S.kmStart?String(Math.round(S.kmStart+(S.route?len(S.route):0))):'84512';return `<div class="sub" style="color:var(--lime)">${t}</div><div class="addr">Kilométrage du compteur</div>
+  <input id="odo-v" class="bignum" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" enterkeyhint="done" value="${pre??''}" placeholder="${ph}">
+  ${pre!=null&&v==null?'<p class="note" style="color:#cfe6dc;margin:6px 0 0">Repris de votre dernière tournée. Corrigez si besoin.</p>':''}
+  <label style="display:inline-grid;place-items:center;margin-top:10px;color:#cfe6dc;border:1px dashed rgba(255,255,255,.35);border-radius:12px;padding:8px 14px;cursor:pointer;font-weight:600">📷 Ou prendre le compteur en photo<input type="file" accept="image/*" id="odo-f" style="position:absolute;opacity:0;width:1px;height:1px"></label>
+  <p class="note" id="odo-s" style="color:#cfe6dc">${S.odoPic?'Photo enregistrée, kilométrage lu.':''}</p><div class="acts" style="grid-template-columns:1fr"><button class="a" id="odo-ok">${btn}</button></div>`}
   if(S.run===-2){b.innerHTML=odo('Avant de partir',S.kmStart,'Valider et démarrer');return}
   if(S.run>=S.route.length&&S.kmEnd==null){b.innerHTML=odo('Retour au dépôt',null,'Valider et terminer');return}
   if(S.run>=S.route.length){const real=S.kmEnd-S.kmStart,plan=len(S.route);const ok=Object.values(S.status).filter(v=>v==='ok').length;const col=S.route.filter(i=>S.status[i]==='ok').reduce((a,i)=>a+STOPS[i].c,0);
-    b.innerHTML=`<div class="sub" style="color:var(--lime)">Tournée terminée</div><div class="addr">${ok} arrêts livrés, ${col} colis</div><p style="margin:0">${real} km relevés au compteur (${plan.toFixed(0)} km prévus${real-plan>5?`, soit ${(real-plan).toFixed(0)} km de détour`:''}). Les colis livrés, les km et les 2 photos du compteur sont envoyés au gérant pour le calcul de la marge. Rien à ressaisir.</p><div class="acts" style="grid-template-columns:1fr"><button class="g" id="r-end">Fermer</button></div>`;return}
+    b.innerHTML=`<div class="sub" style="color:var(--lime)">Tournée terminée</div><div class="addr">${ok} arrêts livrés, ${col} colis</div><p style="margin:0">${real} km relevés au compteur (${plan.toFixed(0)} km prévus${real-plan>5?`, soit ${(real-plan).toFixed(0)} km de détour`:''}). Les colis livrés et les km${S.odoPic?', avec la photo du compteur,':''} sont envoyés au gérant pour le calcul de la marge. Rien à ressaisir.</p><div class="acts" style="grid-template-columns:1fr"><button class="g" id="r-end">Fermer</button></div>`;return}
   const i=S.route[S.run],s=STOPS[i];
   b.innerHTML=`<div class="sub" style="color:var(--lime)">Arrêt ${S.run+1} sur ${S.route.length} · ${S.src==='scan'?'secteur':'colis n° PDA'} <b style="font-size:20px;color:#fff">${S.src==='scan'?SEC(i):PDA.indexOf(i)+1}</b> · ${s.c} colis${s.cr?' · créneau du matin':''}</div><div class="addr">${esc(s.a)}</div>${s.n?`<div>${esc(s.n)}</div>`:''}
   <div style="margin-top:10px"><a href="https://www.google.com/maps/dir/?api=1&destination=${s.lat},${s.lon}" target="_blank" rel="noopener">Itinéraire Google Maps</a> · <a href="https://waze.com/ul?ll=${s.lat},${s.lon}&navigate=yes" target="_blank" rel="noopener">Waze</a></div>
@@ -561,8 +564,8 @@ $('runbox').addEventListener('change',e=>{if(e.target.id==='odo-f'&&e.target.fil
   setTimeout(()=>{$('odo-v').value=S.run===-2?84512:84512+Math.round(len(S.route))+3;$('odo-s').textContent='Photo enregistrée, kilométrage lu. Vérifiez le chiffre.'},600)}});
 $('runbox').addEventListener('click',e=>{const st=e.target.dataset.st;
   if(e.target.id==='r-end'){S.run=-1;rRoute();save();return}
-  if(e.target.id==='odo-ok'){const v=+$('odo-v').value;if(!v){$('odo-s').textContent='Indiquez le kilométrage ou prenez la photo.';return}
-    if(S.run===-2){S.kmStart=v;S.run=0}else{if(v<S.kmStart){$('odo-s').textContent='Le kilométrage d\'arrivée doit être plus grand que celui du départ ('+S.kmStart+').';return}S.kmEnd=v;
+  if(e.target.id==='odo-ok'){const v=+String($('odo-v').value).replace(/\D/g,'');if(!v){$('odo-s').textContent='Indiquez le kilométrage ou prenez la photo.';return}
+    if(S.run===-2){S.kmStart=v;S.run=0}else{if(v<S.kmStart){$('odo-s').textContent='Le kilométrage d\'arrivée doit être plus grand que celui du départ ('+S.kmStart+').';return}S.kmEnd=v;S.lastKm=v;
       const col=S.route.filter(i=>S.status[i]==='ok').reduce((a,i)=>a+STOPS[i].c,0);S.lastRun={km:v-S.kmStart,col};rTours()}
     S.odoPic=0;rRoute();save();return}
   if(!st)return;const i=S.route[S.run];
@@ -765,7 +768,7 @@ function vLive(){const rows=G.live.map((l,i)=>{const t=S.tours[i]||{n:'Tournée 
   ${lates.length?`<div class="hl" style="margin:0 0 12px;background:var(--coral);color:#1a0a06"><b>Alerte retard :</b> ${lates.map(r=>`${esc(r.l.d)} (${esc(r.t.n)}) finirait vers ${hm(r.end)}`).join(' · ')}. Pensez à envoyer du renfort ou à prévenir le dépôt.</div>`:''}
   ${rows.map(r=>`<div class="li"><span><strong>${esc(r.l.d)}</strong> · ${esc(r.t.n)}<br><span class="sub">${r.l.done} colis faits · ${r.left} restent · départ ${hm(r.l.h0)} · fin prévue ${hm(Math.min(r.end,23.9))}</span></span><span>${r.late?'<span class="tag r">En retard</span>':r.left?'<span class="tag">Dans les temps</span>':'<span class="tag n">Terminé</span>'}</span><span class="bar" style="grid-column:1/-1"><i style="left:0;width:${r.pct*100}%;background:${r.late?'var(--coral)':'var(--deep)'}"></i></span></div>`).join('')}
   <p class="note">Dans l'appli finale, chaque « Livré » du chauffeur fait avancer sa barre en direct. Fin de journée visée : 17h30.</p></div>`}
-function vPlan(){const day=TODAY.getDay();const cnt={};
+function vPlan(){const day=TODAY.getDay();const cnt={};S.tours.forEach((_,i)=>{if(!G.plan[i])G.plan[i]=DAYS.map(()=>'—')});
   G.plan.forEach(r=>r.forEach((d,j)=>{if(d!=='—'&&d!=='Absent'){const k=j+d;cnt[k]=(cnt[k]||0)+1}}));
   const abs=[];G.plan.forEach((r,i)=>r.forEach((d,j)=>{if(d==='Absent')abs.push(`${DAYS[j]} : ${S.tours[i]?.n||''} sans chauffeur`)}));
   const dups=Object.entries(cnt).filter(([k,v])=>v>1).map(([k])=>`${DAYS[+k[0]]} : ${k.slice(1)} est sur 2 tournées`);
@@ -888,7 +891,7 @@ function vHome(){const T=gTodo();const h=new Date().getHours();const hi=h<12?'Bo
 function syncMini(){['m','p','r'].forEach(k=>{const e=document.getElementById('mk-'+k);if(e)e.textContent=document.getElementById('k-'+k).textContent})}
 
 function plSet(i,j,val){const cur=G.plan[i][j];if(val==='Absent'){G.absW=G.absW||{};G.absW[i+'-'+j]=cur!=='Absent'?cur:G.absW[i+'-'+j]}G.plan[i][j]=val;gsave();rG()}
-function plSheet(key){const [i,j]=key.split('-').map(Number);const cur=G.plan[i][j];const busy={};G.plan.forEach((r,k)=>{if(k!==i&&r[j]&&r[j]!=='—'&&r[j]!=='Absent')busy[r[j]]=S.tours[k]?.n||''});
+function plSheet(key){const [i,j]=key.split('-').map(Number);if(!G.plan[i])G.plan[i]=DAYS.map(()=>'—');const cur=G.plan[i][j];const busy={};G.plan.forEach((r,k)=>{if(k!==i&&r[j]&&r[j]!=='—'&&r[j]!=='Absent')busy[r[j]]=S.tours[k]?.n||''});
   let sh=document.getElementById('plsheet');if(!sh){sh=document.createElement('div');sh.id='plsheet';document.body.appendChild(sh);sh.addEventListener('click',e=>{if(e.target===sh){sh.hidden=true;return}const b=e.target.closest('[data-pv2]');if(!b)return;sh.hidden=true;const [ii,jj]=sh.dataset.k.split('-').map(Number);plSet(ii,jj,b.dataset.pv2)})}
   sh.dataset.k=key;sh.innerHTML=`<div class="pin" role="dialog" aria-modal="true"><div class="pgrab"></div><h3>${esc(S.tours[i]?.n||'')} · ${DAYS[j]}</h3><p class="sub">Qui fait cette tournée ?</p>
    <div class="popts">${DRV.map(d=>`<button data-pv2="${d}" class="${d===cur?'on':''}">${esc(d)}${busy[d]?`<small>déjà sur ${esc(busy[d])}</small>`:'<small>libre</small>'}</button>`).join('')}
@@ -968,7 +971,7 @@ if(t.id==='g-pf2'&&t.files[0]){$('pf2-ok').textContent=`Préfac « ${t.files[0].
 document.addEventListener('click',e=>{const d=e.target.closest('[data-i],[data-del],[data-pf],[data-ct],[data-won],[data-mt],[data-mf],[data-take],[data-ct2],[data-t]');if(!d)return;const ds=d.dataset;
   if(ds.t){S.tab=ds.t;tab();save()}
   else if(d.classList.contains('trh')){S.open=S.open===+ds.i?-1:+ds.i;rTours();save()}
-  else if(ds.del){S.tours.splice(+ds.del,1);S.open=-1;rTours();save()}
+  else if(ds.del){S.tours.splice(+ds.del,1);try{G.plan.splice(+ds.del,1);gsave()}catch(_){}S.open=-1;rTours();save()}
   else if(ds.pf){S.pf=ds.pf;rPens();save()}
   else if(ds.ct){const p=S.pens[+ds.ct];dlg('Contester la pénalité','Texte prêt à envoyer avec la preuve en pièce jointe.',
 `Objet : Contestation de pénalité du ${p.d}
@@ -1024,5 +1027,6 @@ addEventListener('claude:export',e=>e.detail.setRows('#tours',S.tours.map(t=>{co
 </script>
 <script>document.addEventListener('click',e=>{const b=e.target.closest('#ctab [data-cv]');if(!b)return;const k=b.dataset.cv;const sec=document.getElementById('chauffeur');sec.dataset.cv=k;document.querySelectorAll('#ctab [data-cv]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.cv===k));window.scrollTo(0,0)});</script>
 <script>document.addEventListener('click',e=>{const b=e.target.closest('[data-off]');if(!b)return;const o=document.getElementById('offres');o.hidden=b.dataset.off!=='1';if(!o.hidden)o.scrollTop=0});if(location.hash==='#offres')document.getElementById('offres').hidden=false;</script>
+<script>document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='odo-v'&&document.getElementById('odo-ok')){e.preventDefault();document.getElementById('odo-ok').click()}});</script>
 </body>
 </html>
