@@ -589,8 +589,60 @@ $('pform').addEventListener('submit',e=>{e.preventDefault();
   else{const k=$('pa-k').value;S.ads.unshift({k,t:$('pa-t').value,d:$('pa-d').value||'',p:+$('pa-p').value,by:'ALD Livraison',ic:k})}
   S.mf='all';rMarket();save()});
 
+/* ---------- Ma société en vrai : comptes et synchro ---------- */
+const RL={q:'',code:''};
+const norm=t=>String(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
+const toast=m=>{let t=document.getElementById('rl-toast');if(!t){t=document.createElement('div');t.id='rl-toast';t.setAttribute('role','status');t.style.cssText='position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#00463c;color:#fff;padding:12px 18px;border-radius:14px;font-weight:600;z-index:30;max-width:90vw;text-align:center';document.body.appendChild(t)}t.textContent=m;t.hidden=false;clearTimeout(t._h);t._h=setTimeout(()=>t.hidden=true,3500)};
+const fdt=s=>{if(!s)return'';const m=/^(\d{4})-(\d\d)-(\d\d)/.exec(s);if(m)return new Date(+m[1],m[2]-1,+m[3]).toLocaleDateString('fr-FR',{weekday:'short',day:'numeric',month:'numeric'});return s};
+async function renderReal(){const box=$('realbox');if(!box)return;const L=window.LMD;
+  if(!SITE||!L){box.innerHTML=`<div class="box"><h2>Ma société en vrai</h2><p class="note">Les vrais comptes (gérant et chauffeurs) marchent sur le site de l'appli.</p><a class="p" style="display:inline-grid;place-items:center;min-height:48px;padding:0 18px;border-radius:12px;text-decoration:none;color:#fff" href="https://ald38510.github.io/lastmiledock-chauffeur/app/" target="_blank" rel="noopener">Ouvrir l'appli</a></div>`;return}
+  if(!L.enabled){box.innerHTML=`<div class="box"><h2>Ma société en vrai</h2><p class="note">Le serveur n'est pas encore branché. Dès qu'il l'est, vous créez votre société ici et vous invitez vos chauffeurs.</p></div>`;return}
+  if(!L.ready){box.innerHTML='<p class="note">Connexion…</p>';return}
+  if(!L.user){box.innerHTML=`<div class="box" style="max-width:520px"><h2>Créer ma société</h2><p class="note">Un compte gérant, puis vous invitez vos chauffeurs avec un code. Chaque société ne voit que ses données.</p>
+    <label class="f">Votre prénom<input id="rl-me" autocomplete="given-name"></label><label class="f">Nom de la société<input id="rl-co" placeholder="Ex. ALD Livraison"></label>
+    <label class="f">E-mail<input id="rl-mail" type="email" autocomplete="email"></label><label class="f">Mot de passe (6 caractères minimum)<input id="rl-pw" type="password" autocomplete="new-password"></label>
+    <button class="p" data-rl="signup" style="margin-top:12px;width:100%;min-height:52px">Créer ma société</button>
+    <button class="g" data-rl="signin" style="margin-top:8px;width:100%">J'ai déjà un compte : me connecter</button><p class="note" id="rl-err" style="color:var(--coral)"></p></div>`;return}
+  if(!L.company){box.innerHTML=`<div class="box" style="max-width:520px"><h2>Dernière étape</h2><p class="note">Connecté : ${esc(L.user.email||'')}</p>
+    <label class="f">Votre prénom<input id="rl-me"></label><label class="f">Nom de la société<input id="rl-co" placeholder="Ex. ALD Livraison"></label>
+    <button class="p" data-rl="create" style="margin-top:12px;width:100%;min-height:52px">Créer ma société</button><button class="g" data-rl="out" style="margin-top:8px">Me déconnecter</button><p class="note" id="rl-err" style="color:var(--coral)"></p></div>`;return}
+  if(L.company.role!=='gerant'){box.innerHTML=`<div class="box"><h2>${esc(L.company.name)}</h2><p class="note">Ce compte est un compte chauffeur. Votre espace est dans l'appli de tournée.</p><a class="p" style="display:inline-grid;place-items:center;min-height:48px;padding:0 18px;border-radius:12px;text-decoration:none;color:#fff" href="../v2/">Ouvrir mon appli de tournée</a> <button class="g" data-rl="out">Me déconnecter</button></div>`;return}
+  let M=[],REP=[],HRS=[],NOT=[];try{[M,REP,HRS,NOT]=await Promise.all([L.members(),L.list('report',200),L.list('hours',200),L.list('note',1000)])}catch(e){box.innerHTML=`<div class="box"><p class="note">${esc(L.msg(e))}</p><button class="g" data-rl="reload">Réessayer</button></div>`;return}
+  const nm=Object.fromEntries(M.map(m=>[m.user_id,m.name||'?']));const drv=M.filter(m=>m.role==='chauffeur');
+  const wk=Date.now()-7*864e5;const R7=REP.filter(r=>new Date(r.updated_at).getTime()>wk);const sum=k=>R7.reduce((a,r)=>a+(+r.data[k]||0),0);
+  const link=RL.code?`https://ald38510.github.io/lastmiledock-chauffeur/v2/?join=${RL.code}`:'';
+  const N=NOT.filter(n=>!RL.q||norm((n.data.label||n.key)+' '+(n.data.note||'')+' '+(n.data.interphone||'')).includes(norm(RL.q)));
+  box.innerHTML=`<div class="hello"><div><b>🏢 ${esc(L.company.name)}</b><span>${drv.length} chauffeur${drv.length>1?'s':''} · ${esc(L.user.email||'')}</span></div>
+    <div class="mini"><button data-rl="reload"><b>${sum('col')}</b>colis livrés (7 j)</button><button data-rl="reload"><b>${Math.round(sum('kr'))}</b>km compteur (7 j)</button><button data-rl="reload"><b>${eur(sum('fr'),2)}</b>frais (7 j)</button></div></div>
+  <div class="grid2"><div>
+   <div class="box"><h2>Inviter un chauffeur</h2><p class="note">Le chauffeur ouvre le lien sur son téléphone, crée son compte, et il est dans votre société.</p>
+    ${RL.code?`<div style="font:700 34px 'Inter Tight',sans-serif;letter-spacing:4px;margin:8px 0">${RL.code}</div><p class="note" style="word-break:break-all">${esc(link)}</p>
+     <div class="row" style="display:flex;gap:8px;flex-wrap:wrap"><a class="p" style="display:inline-grid;place-items:center;min-height:44px;padding:0 16px;border-radius:12px;text-decoration:none;color:#fff" href="sms:?&body=${encodeURIComponent('Salut ! Voici ton accès à LastMile Dock pour '+L.company.name+' : '+link)}">Envoyer par SMS</a><button class="g" data-rl="copy">Copier le lien</button></div>`
+     :`<button class="p" data-rl="invite" style="min-height:48px">Créer un code d'invitation</button>`}</div>
+   <div class="box"><h2>Mon équipe (${M.length})</h2>${M.map(m=>`<div class="li"><span>${esc(m.name||'?')}</span><span class="sub">${m.role==='gerant'?'Gérant':'Chauffeur'}</span></div>`).join('')}${drv.length?'':'<p class="note">Aucun chauffeur pour l\'instant : créez un code ci-dessus.</p>'}</div>
+   <div class="box"><h2>Heures pointées</h2>${HRS.length?HRS.slice(0,20).map(h=>`<div class="li"><span>${esc(nm[h.owner]||h.data.n||'?')} · ${fdt(h.data.d)}</span><b>${esc((h.data.h||[])[0]||'')} → ${esc((h.data.h||[])[1]||'…')}</b></div>`).join(''):'<p class="note">Rien pour l\'instant.</p>'}</div>
+  </div><div>
+   <div class="box"><div class="hd"><h2>Bilans des tournées</h2><span class="sp"></span><button class="g sm" data-rl="reload">Actualiser</button></div>
+    ${REP.length?REP.map(r=>{const d=r.data;return `<div class="li" style="align-items:flex-start"><span><strong>${esc(nm[r.owner]||d.n||'?')}</strong> · ${fdt(d.d)||new Date(r.updated_at).toLocaleDateString('fr-FR')}<br><span class="sub">${d.ok??'?'} arrêts livrés sur ${d.a??'?'} · ${d.col??'?'} colis · ${d.abs||0} absent${d.abs>1?'s':''} · ${d.ret||0} retour${d.ret>1?'s':''} dépôt<br>${d.kr!=null?d.kr+' km compteur':'km non relevés'}${d.kp?' (prévu '+d.kp+')':''} · ${esc(d.h0||'?')} → ${esc(d.h1||'?')}${d.fr?' · frais '+eur(d.fr,2):''} · camion : ${esc(d.ck||'?')}</span></span><b>${d.sc!=null?d.sc+'/100':''}</b></div>`}).join(''):'<p class="note">Les bilans arrivent ici dès qu\'un chauffeur termine sa journée.</p>'}</div>
+   <div class="box"><h2>Codes et consignes (${NOT.length})</h2><input id="rl-q" placeholder="Chercher une adresse" value="${esc(RL.q)}" style="width:100%;margin:6px 0">
+    ${N.slice(0,40).map(n=>{const d=n.data;return `<div class="li" style="align-items:flex-start"><span><strong>${esc(d.label||n.key)}</strong><br><span class="sub">${[d.portail&&'Portail '+d.portail,d.interphone&&'Interphone '+d.interphone,d.porte&&'Porte '+d.porte,d.depot&&'Dépôt : '+d.depot,d.note].filter(Boolean).map(esc).join(' · ')}</span></span><span class="sub">${esc(d.by||nm[n.owner]||'')}</span></div>`}).join('')||'<p class="note">Rien pour l\'instant.</p>'}</div>
+  </div></div>
+  <button class="g" data-rl="out" style="margin-top:6px">Me déconnecter</button>`}
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-rl]');if(!b)return;const L=window.LMD;if(!L)return;const a=b.dataset.rl;const v=id=>($(id)?$(id).value.trim():'');const err=m=>{const x=$('rl-err');if(x)x.textContent=m;toast(m)};
+  if(a==='copy'){try{await navigator.clipboard.writeText(`https://ald38510.github.io/lastmiledock-chauffeur/v2/?join=${RL.code}`);toast('Lien copié')}catch(_){toast('Copie impossible')}return}
+  b.disabled=true;try{
+    if(a==='signup'){const me=v('rl-me'),co=v('rl-co');if(!co||!v('rl-mail')||!$('rl-pw').value)throw new Error('Remplissez la société, l\'e-mail et le mot de passe.');try{await L.signUp(v('rl-mail'),$('rl-pw').value)}catch(x){if(/existe/.test(L.msg(x)))await L.signIn(v('rl-mail'),$('rl-pw').value);else throw x}if(!L.company)await L.createCompany(co,me);toast('Société créée 🎉')}
+    if(a==='signin'){if(!v('rl-mail')||!$('rl-pw').value)throw new Error('Mettez votre e-mail et votre mot de passe.');await L.signIn(v('rl-mail'),$('rl-pw').value)}
+    if(a==='create'){if(!v('rl-co'))throw new Error('Mettez le nom de la société.');await L.createCompany(v('rl-co'),v('rl-me'));toast('Société créée 🎉')}
+    if(a==='invite'){RL.code=await L.invite()}
+    if(a==='out'){await L.signOut();RL.code=''}
+  }catch(x){err(L.msg(x));b.disabled=false;return}
+  b.disabled=false;renderReal()});
+document.addEventListener('input',e=>{if(e.target.id==='rl-q'){RL.q=e.target.value;clearTimeout(RL.t);RL.t=setTimeout(()=>{renderReal().then(()=>{const q=$('rl-q');if(q){q.focus();q.setSelectionRange(q.value.length,q.value.length)}})},250)}});
+if(SITE){['../lib/supabase.js','../config.js','../sync.js'].reduce((pr,src)=>pr.then(()=>new Promise(r=>{const sc=document.createElement('script');sc.src=src;sc.onload=sc.onerror=r;document.head.appendChild(sc)})),Promise.resolve()).then(()=>{if(window.LMD)window.LMD.on(()=>{if(G.gtab==='real')renderReal()})})}
+
 /* ---------- Espace Patron : 6 ajouts ---------- */
-const GT=[['marge','Marge et gazole'],['live','En direct'],['plan','Planning'],['veh','Véhicules'],['fact','Contrôle facture'],['mois','Mois'],['docs','Documents'],['equipe','Classement et primes'],['msg','Messages'],['aide','Juridique et paie']];
+const GT=[['real','Ma société'],['marge','Marge et gazole'],['live','En direct'],['plan','Planning'],['veh','Véhicules'],['fact','Contrôle facture'],['mois','Mois'],['docs','Documents'],['equipe','Classement et primes'],['msg','Messages'],['aide','Juridique et paie']];
 const DRV=['Karim','Julie','Mehdi','Sarah','Thomas','Inès'];
 const DAYS=['Lun','Mar','Mer','Jeu','Ven','Sam'];
 const TODAY=new Date();const dd=(y,m,d)=>new Date(y,m-1,d);const fd=d=>d.toLocaleDateString('fr-FR');
@@ -809,8 +861,8 @@ function vDocs(){const all=G.docs.flatMap(([n,ds])=>ds.filter(x=>x[1]&&days(x[1]
     ${ds.filter(([l])=>/médicale/i.test(l)).map(([l,d])=>`<br><span class="sub">${esc(l)} · fin ${fd(d)}</span> ${due(d)}`).join('')}</span>
     <span style="display:grid;gap:6px"><select data-ctype="${esc(n)}" style="min-height:40px;width:auto"><option ${c&&c.t==='CDI'?'selected':''}>CDI</option><option ${c&&c.t==='CDD'?'selected':''}>CDD</option></select>${fileBtn(c?'Nouveau contrat':'Déposer le contrat',`data-cct="${esc(n)}"`)}${miss.length?`<button class="g sm" data-remind="${esc(n)}">Relancer</button>`:''}</span></div>`}).join('')}
   <p class="note">Rappel 60 jours avant la fin d'un permis, d'une pièce d'identité, d'un CDD ou d'une visite médicale. Ces documents contiennent des données personnelles : ils sont chiffrés et réservés au gérant et au salarié concerné.</p></div>${payBox()}${ctBox()}`}
-const GV={equipe:vEquipe,msg:vMsg,aide:vAide,live:vLive,plan:vPlan,veh:vVeh,fact:vFact,mois:vMois,docs:vDocs};
-const TILE={marge:['💶','Marge et gazole'],live:['📍','En direct'],plan:['🗓️','Planning'],veh:['🚚','Véhicules'],fact:['🧾','Contrôle facture'],mois:['📊','Mon mois'],docs:['📁','Documents'],equipe:['🏆','Classement et primes'],msg:['💬','Messages'],aide:['⚖️','Juridique et paie']};
+const GV={real:()=>{setTimeout(renderReal,0);return '<div id="realbox"><p class="note">Chargement…</p></div>'},equipe:vEquipe,msg:vMsg,aide:vAide,live:vLive,plan:vPlan,veh:vVeh,fact:vFact,mois:vMois,docs:vDocs};
+const TILE={real:['🏢','Ma société (en vrai)'],marge:['💶','Marge et gazole'],live:['📍','En direct'],plan:['🗓️','Planning'],veh:['🚚','Véhicules'],fact:['🧾','Contrôle facture'],mois:['📊','Mon mois'],docs:['📁','Documents'],equipe:['🏆','Classement et primes'],msg:['💬','Messages'],aide:['⚖️','Juridique et paie']};
 function gTodo(){const t=[];const pn=S.pens.filter(p=>p.s==='todo').length;if(pn)t.push(['fact',`${pn} pénalité${pn>1?'s':''} à contester`,'🧾',pn]);
   const cg=(G.conges||[]).filter(c=>c.s==='att').length;if(cg)t.push(['plan',`${cg} demande${cg>1?'s':''} de congés`,'🌴',cg]);
   const ms=Object.values(G.msgs||{}).flat().filter(m=>m.f==='c'&&!m.read).length;if(ms)t.push(['msg',`${ms} message${ms>1?'s':''} de chauffeurs`,'💬',ms]);return t}

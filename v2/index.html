@@ -112,6 +112,9 @@ button:not(:disabled):active{transform:scale(.97)}button{transition:transform .0
 <div class="ov" id="ov"><div class="dlg" id="dlg" role="dialog" aria-modal="true"></div></div>
 <div class="toast" id="toast" role="status"></div>
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js" defer></script>
+<script src="../lib/supabase.js"></script>
+<script src="../config.js"></script>
+<script src="../sync.js"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -384,13 +387,13 @@ Retours au dépôt : ${r.map(([k,x])=>`N°${k+1} ${x.name||(x.label||x.raw).spli
 Code gérant (à coller dans l'onglet Entreprise) : LMD1:${b64e(report(d))}`:''}`}
 
 const VIEWS={me:vMe,0:vStep0,1:vStep1,2:vStep2,3:vStep3,4:vStep4,5:vStep5,6:vStep6};
-const ME_IC={'Mes heures':'⏱️','Check du camion au départ':'🚚','Frais et carburant':'⛽','Mes documents':'📁','Contacter le gérant':'📞','Demander des congés':'🌴','Mon planning':'🗓️'};let meSec=null;
+const ME_IC={'Mon compte':'👤','Mes heures':'⏱️','Check du camion au départ':'🚚','Frais et carburant':'⛽','Mes documents':'📁','Contacter le gérant':'📞','Demander des congés':'🌴','Mon planning':'🗓️'};let meSec=null;
 function meTiles(){const v=$('view');const boxes=[...v.querySelectorAll(':scope > .box')].filter(b=>{const h=b.querySelector('h3');return h&&ME_IC[h.textContent.trim()]});if(!boxes.length)return;
   const g=document.createElement('div');g.className='metiles';
   boxes.forEach(b=>{const t=b.querySelector('h3').textContent.trim();const k=document.createElement('button');k.type='button';k.className='metile';k.setAttribute('aria-pressed',meSec===t);k.innerHTML=`<span>${ME_IC[t]}</span>${t.replace('au départ','').replace('Demander des congés','Congés').replace('Contacter le gérant','Mon gérant')}`;
     k.addEventListener('click',()=>{meSec=meSec===t?null:t;render();if(meSec)setTimeout(()=>{const o=[...$('view').querySelectorAll(':scope > .box')].find(x=>!x.hidden&&x.querySelector('h3')?.textContent.trim()===meSec);o&&o.scrollIntoView({behavior:'smooth',block:'start'})},30)});g.appendChild(k);b.hidden=meSec!==t});
   boxes[0].before(g)}
-function render(){renderSteps();renderXP();$('view').innerHTML=VIEWS[S.step]();if(S.step==='me')meTiles();if(S.onboarded&&(S.step===1||S.step===3||S.step===4))preloadOcr();const sms=$('sms');if(sms)sms.href='sms:?body='+encodeURIComponent(bilan())}
+function render(){renderSteps();renderXP();$('view').innerHTML=VIEWS[S.step]();if(S.step==='me')meTiles();{const L=window.LMD;if(joinCode&&L&&L.enabled&&L.ready&&!L.company&&S.step!=='me'&&S.onboarded){const v=$('view');const bx=document.createElement('button');bx.type='button';bx.className='p w';bx.style.cssText='margin-bottom:12px;min-height:56px';bx.textContent='🏢 Ton gérant t\'a invité : relie ton appli';bx.addEventListener('click',()=>{meSec='Mon compte';go('me')});v.prepend(bx)}}if(S.onboarded&&(S.step===1||S.step===3||S.step===4))preloadOcr();const sms=$('sms');if(sms)sms.href='sms:?body='+encodeURIComponent(bilan())}
 
 /* ---------- dialogues : guide, réglages ---------- */
 const dlgOpen=h=>{$('dlg').innerHTML=h;$('ov').classList.add('on')};const dlgClose=()=>{$('ov').classList.remove('on');$('dlg').innerHTML=''};
@@ -440,6 +443,7 @@ function vMe(){const d=S.day;S.docs=S.docs||{};const F=d.frais||[];const ck=d.ch
   <div class="box"><h3>Mes documents</h3><p class="note">Pris en photo et gardés sur ton téléphone. L'envoi au gérant arrivera avec les comptes en ligne.</p>
    ${DOCS.map(([k,l])=>`<div class="stop"><span class="num">${S.docs[k]?'✓':'!'}</span><span><strong>${l}</strong><br><span class="sub">${S.docs[k]?'Ajouté le '+esc(S.docs[k].at):'À ajouter'}</span></span><span>${fbtn(S.docs[k]?'Remplacer':'Photo',`capture="environment" data-doc="${k}"`)}</span></div>`).join('')}
    <div class="stop"><span class="num">C</span><span><strong>Mon contrat</strong><br><span class="sub">Déposé par le gérant quand les comptes en ligne seront ouverts.</span></span><span></span></div></div>
+  <div class="box"><h3>Mon compte</h3><div id="acct">${acctHTML()}</div></div>
   <div class="box"><h3>Contacter le gérant</h3><label class="sub" style="display:block">Téléphone du gérant<input id="boss-ph" type="tel" value="${esc(S.bossPhone||'')}" placeholder="06…"></label>
    <textarea id="boss-msg" placeholder="Ton message" style="min-height:70px;margin-top:8px"></textarea>
    <div class="row" style="margin-top:8px"><a class="p" id="boss-sms" style="display:grid;place-items:center;border-radius:14px;text-decoration:none;font-weight:600;min-height:48px" href="sms:${esc(S.bossPhone||'')}">SMS</a><a class="g" style="display:grid;place-items:center;border-radius:14px;text-decoration:none;font-weight:600;color:var(--ink);min-height:48px" href="tel:${esc(S.bossPhone||'')}">Appeler</a></div>
@@ -447,7 +451,7 @@ function vMe(){const d=S.day;S.docs=S.docs||{};const F=d.frais||[];const ck=d.ch
   <div class="box"><h3>Demander des congés</h3><div class="row" style="margin-top:8px"><label class="sub">Du<input type="date" id="cg-du"></label><label class="sub">Au<input type="date" id="cg-au"></label></div>
    <label class="sub" style="display:block;margin-top:8px">Motif<select id="cg-m"><option>Congés payés</option><option>Récupération</option><option>Sans solde</option><option>Événement familial</option></select></label>
    <button class="p w" id="cg-send" style="margin-top:8px">Envoyer la demande au gérant (SMS)</button><p class="note">${S.bossPhone?'':'Indique d\'abord le téléphone du gérant plus bas. '}La réponse du gérant et la mise à jour du planning arriveront avec les comptes en ligne.</p></div>
-  <div class="box"><h3>Mon planning</h3><p class="note">Ton planning de la semaine, envoyé par le gérant et ajouté à ton Google Agenda, arrivera avec les comptes en ligne.</p></div>`}
+  <div class="box"><h3>Mon planning</h3><p class="note">Ton planning de la semaine, envoyé par le gérant, arrive bientôt ici (avec un bouton pour l'ajouter à ton agenda).</p></div>`}
 function settings(){dlgOpen(`<h2>Mes réglages</h2><label class="sub" style="display:block">Prénom<input id="s-name" value="${esc(S.name)}"></label>
   <label class="sub" style="display:block;margin-top:8px">Dépôt<input id="s-dep" value="${esc(S.depot?.label||'')}" autocomplete="off"></label><div class="sugg" id="s-dsugg" hidden></div>
   <label class="sub" style="display:block;margin-top:8px">Domicile (facultatif)<input id="s-home" value="${esc(S.home?.label||'')}" autocomplete="off"></label><div class="sugg" id="s-hsugg" hidden></div>
@@ -511,7 +515,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('button,[da
   if(ds.book){book();return}
   if(id==='ck-send'){const d=S.day;S.truck=$('ck-im').value.trim();const ok=[...document.querySelectorAll('[data-ckok]')].every(x=>x.checked)&&!$('ck-note').value.trim();d.check={...(d.check||{}),at:new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}),ok:ok?1:0,note:$('ck-note').value.trim(),im:S.truck};xp(10,'Check du camion fait');save();render();return}
   if(id==='fr-add'){const e2=parseFloat(($('fr-e').value||'').replace(',','.'));if(!e2){toast('Indique le montant');return}const d=S.day;(d.frais=d.frais||[]).push({ty:$('fr-t').value,e:e2,at:new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}),ph:pendingTicket||null});pendingTicket=null;xp(5,'Frais ajouté');save();render();return}
-  if(id==='h-in'||id==='h-out'){const t=new Date().toTimeString().slice(0,5);S.hours=S.hours||{};const k=isoD();if(id==='h-in')S.hours[k]=[t,null];else if(S.hours[k])S.hours[k][1]=t;xp(3);save();render();return}
+  if(id==='h-in'||id==='h-out'){const t=new Date().toTimeString().slice(0,5);S.hours=S.hours||{};const k=isoD();if(id==='h-in')S.hours[k]=[t,null];else if(S.hours[k])S.hours[k][1]=t;xp(3);save();syncPut('hours',k,{d:k,n:S.name,h:S.hours[k]});render();return}
   if(id==='cg-send'){const du=$('cg-du').value,au=$('cg-au').value||du;if(!du){toast('Choisis les dates');return}const f=x=>x.split('-').reverse().join('/');const body=`Bonjour, je souhaite poser des congés (${$('cg-m').value}) du ${f(du)} au ${f(au)}. Merci de me confirmer. ${S.name||''}`;location.href=`sms:${S.bossPhone||''}?body=${encodeURIComponent(body)}`;return}
   if(ds.frdel!==undefined){S.day.frais.splice(+ds.frdel,1);save();render();return}
   if(ds.bk){const m=S.mem[ds.bk];memoTarget={label:m.label||ds.bk,raw:m.label||ds.bk,book:1};const fake=document.createElement('button');fake.dataset.memo='t';document.body.appendChild(fake);fake.click();fake.remove();return}
@@ -541,17 +545,60 @@ document.addEventListener('click',async e=>{const t=e.target.closest('button,[da
   if(id==='to4'){d.loaded=true;xp(20,'Camion chargé');go(4);return}
   if(id==='go5'){const v=+String($('odo-v').value).replace(/\D/g,'');if(!v){toast('Indique le kilométrage');return}d.kmStart=v;d.startTs=Date.now();d.id=d.id||Date.now();d.startedAt=new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});xp(10,'Compteur relevé');go(5);return}
   if(ds.memo){const s=ds.memo==='t'?memoTarget:d.stops[+ds.memo];memoTarget=s;const m=memOf(s)||{};pendingPhoto=null;pendingPin=null;dlgOpen(`<h2>Infos de l'adresse</h2><p class="sub">${esc(s.label||s.raw)}</p><label class="sub" style="display:block;margin-top:8px">Code portail<input id="m-portail" value="${esc(m.portail||m.code||'')}" placeholder="Ex. 1234B"></label><label class="sub" style="display:block;margin-top:8px">Code interphone<input id="m-interphone" value="${esc(m.interphone||'')}" placeholder="Ex. 25 ou nom à sonner"></label><label class="sub" style="display:block;margin-top:8px">Code porte / bâtiment / étage<input id="m-porte" value="${esc(m.porte||'')}" placeholder="Ex. Bât. B, 3e gauche"></label><label class="sub" style="display:block;margin-top:8px">Où déposer<input id="m-depot" value="${esc(m.depot||'')}" placeholder="Ex. garage ouvert, derrière le portail"></label><div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px">${["Boîte aux lettres","Garage","Chez le voisin","Derrière le portail","Gardien / accueil"].map(x=>`<button type="button" class="g sm" data-chip="${x}">${x}</button>`).join("")}</div><label class="sub" style="display:block;margin-top:8px">Autre consigne<input id="m-note" value="${esc(m.note||'')}" placeholder="Ex. chien, sonner chez le voisin"></label><label class="g" style="display:grid;place-items:center;min-height:48px;border-radius:14px;margin-top:8px;cursor:pointer;font-weight:600">${m.photo?'Changer la photo':'Photo du portail ou de l\'entrée'}<input type="file" accept="image/*" capture="environment" id="m-ph" data-i="${ds.memo}" style="position:absolute;opacity:0;width:1px;height:1px"></label><button type="button" class="g w" id="m-pin" style="margin-top:8px">${m.pin?'Position exacte enregistrée · mettre à jour':'Je suis devant la bonne porte : enregistrer la position'}</button><p class="note" id="m-pinok"></p><div id="m-prev">${m.photo?`<img src="${m.photo}" style="width:100%;border-radius:10px;margin-top:8px" alt="">`:''}</div><div class="row" style="margin-top:10px"><button class="g" data-close>Annuler</button><button class="p" id="m-ok" data-i="${ds.memo}">Enregistrer</button></div>`);return}
-  if(id==='m-ok'){const s=memoTarget,k=mk(s),old=S.mem[k]||{};const v={label:s.label||s.raw,pin:pendingPin??old.pin??null,portail:$('m-portail').value.trim(),interphone:$('m-interphone').value.trim(),porte:$('m-porte').value.trim(),depot:$('m-depot').value.trim(),note:$('m-note').value.trim(),photo:pendingPhoto??old.photo??'',by:S.name,at:new Date().toLocaleDateString('fr-FR')};pendingPhoto=null;pendingPin=null;if(v.portail||v.interphone||v.porte||v.depot||v.note||v.photo||v.pin){S.mem[k]=v;xp(15,'Adresse mémorisée');if(Object.keys(S.mem).length>=5)badge('memo')}else delete S.mem[k];try{save();localStorage.getItem(KEY)}catch(e){}dlgClose();render();if(memoTarget&&memoTarget.book)book();return}
+  if(id==='m-ok'){const s=memoTarget,k=mk(s),old=S.mem[k]||{};const v={label:s.label||s.raw,pin:pendingPin??old.pin??null,portail:$('m-portail').value.trim(),interphone:$('m-interphone').value.trim(),porte:$('m-porte').value.trim(),depot:$('m-depot').value.trim(),note:$('m-note').value.trim(),photo:pendingPhoto??old.photo??'',by:S.name,at:new Date().toLocaleDateString('fr-FR')};pendingPhoto=null;pendingPin=null;v.ts=Date.now();if(v.portail||v.interphone||v.porte||v.depot||v.note||v.photo||v.pin){S.mem[k]=v;syncNote(k,v);xp(15,'Adresse mémorisée');if(Object.keys(S.mem).length>=5)badge('memo')}else delete S.mem[k];try{save();localStorage.getItem(KEY)}catch(e){}dlgClose();render();if(memoTarget&&memoTarget.book)book();return}
   if(id==='recalc'){await recalc();return}
   if(ds.st){const o=d.order;const ks=curGroup();if(ds.st==='skip'){const mv=ks.map(k=>o[k]);for(let j=ks.length-1;j>=0;j--)o.splice(ks[j],1);o.push(...mv);setGroups();toast('Arrêt remis à la fin')}else{const now=Date.now();let nok=0;ks.forEach(k=>{const x=d.stops[o[k]];const abs=ds.st==='abs'||document.querySelector(`[data-gabs="${k}"]`)?.checked;x.status=abs?'abs':'ok';x.at=now;if(!abs)nok+=x.colis});if(nok){xp(10*nok,'Livré !');badge('first');const n=d.stops.filter(s=>s.status==='ok').length;if(n>=10)badge('ten')}else xp(3)}
     while(d.run<o.length&&d.stops[o[d.run]].status)d.run++;if(d.run>=o.length/2)badge('half');if(d.run>=o.length)badge('all');save();render();scrollTo({top:0});return}
   if(id==='to6'){go(6);return}
-  if(id==='fin'){const v=+String($('odo-v').value).replace(/\D/g,'');if(!v){toast('Indique le kilométrage');return}if(d.kmStart!=null&&v<d.kmStart){toast('Le chiffre doit être plus grand qu\'au départ ('+d.kmStart+')');return}d.kmEnd=v;S.lastKm=v;d.endTs=Date.now();d.endedAt=new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});badge('odo');const st={...stats(d),id:d.id};const best=S.hist.length?Math.max(...S.hist.map(h=>h.score)):null;S.hist=S.hist.filter(h=>h.id!==d.id).concat(st).slice(-60);if(st.score>=90)badge('clean');if(best!=null&&st.score>best)badge('record');save();render();return}
+  if(id==='fin'){const v=+String($('odo-v').value).replace(/\D/g,'');if(!v){toast('Indique le kilométrage');return}if(d.kmStart!=null&&v<d.kmStart){toast('Le chiffre doit être plus grand qu\'au départ ('+d.kmStart+')');return}d.kmEnd=v;S.lastKm=v;d.endTs=Date.now();d.endedAt=new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});badge('odo');const st={...stats(d),id:d.id};const best=S.hist.length?Math.max(...S.hist.map(h=>h.score)):null;S.hist=S.hist.filter(h=>h.id!==d.id).concat(st).slice(-60);if(st.score>=90)badge('clean');if(best!=null&&st.score>best)badge('record');save();sendReport(true);render();return}
   if(id==='copy'){try{await navigator.clipboard.writeText(bilan());toast('Bilan copié, colle-le dans un SMS à Antoine')}catch(err){toast('Copie impossible')}return}
   if(id==='newday'){S.day=fresh();S.step=1;save();render();return}
 });
 $('ov').addEventListener('click',e=>{if(e.target.id==='ov'&&S.onboarded)dlgClose()});
 document.querySelector('.logo').addEventListener('click',settings);
+/* ---------- Compte et synchro ---------- */
+const LM=()=>window.LMD;
+const joinCode=(()=>{const q=new URLSearchParams(location.search).get('join');if(q){try{localStorage.setItem('lmd-join',q.toUpperCase())}catch(e){}}try{return localStorage.getItem('lmd-join')||''}catch(e){return q||''}})();
+function acctHTML(){const L=LM();
+  if(!L||!L.enabled)return `<p class="note">La synchro avec ta société arrive bientôt. En attendant, tout reste sur ton téléphone.</p>`;
+  if(!L.ready)return `<p class="note">Connexion…</p>`;
+  if(L.user&&L.company){const q=L.pending();return `<p style="margin:6px 0"><b>✅ ${esc(L.company.name)}</b><br><span class="sub">${esc(L.user.email||'')} · ${L.company.role==='gerant'?'gérant':'chauffeur'}</span></p>
+    <p class="note">Tes bilans, heures et codes d'adresses partent tout seuls vers ton gérant.${q?` <b>${q} envoi${q>1?'s':''} en attente de réseau.</b>`:''}</p>
+    <div class="row" style="margin-top:8px"><button class="p" id="ac-send">Envoyer mon bilan du jour</button><button class="g" id="ac-out">Me déconnecter</button></div>`}
+  const me=esc(S.name||'');
+  if(L.user)return `<p class="note">Connecté (${esc(L.user.email||'')}). Il reste à rejoindre ta société avec le code donné par ton gérant.</p>
+    <label class="sub" style="display:block;margin-top:6px">Code de ta société<input id="ac-code" value="${esc(joinCode)}" placeholder="Ex. K7P2QX" autocapitalize="characters" style="text-transform:uppercase"></label>
+    <div class="row" style="margin-top:8px"><button class="p" id="ac-join2">Rejoindre</button><button class="g" id="ac-out">Me déconnecter</button></div>`;
+  return `<p class="note">Relie ton appli à ta société : ton gérant reçoit tes bilans, et tout le monde partage les codes et consignes des adresses.</p>
+    <label class="sub" style="display:block;margin-top:6px">Ton prénom<input id="ac-name" value="${me}" autocomplete="given-name"></label>
+    <label class="sub" style="display:block;margin-top:6px">Ton e-mail<input id="ac-mail" type="email" autocomplete="email" inputmode="email"></label>
+    <label class="sub" style="display:block;margin-top:6px">Mot de passe (6 caractères minimum)<input id="ac-pw" type="password" autocomplete="current-password"></label>
+    <label class="sub" style="display:block;margin-top:6px">Code de ta société <span class="sub">(donné par ton gérant)</span><input id="ac-code" value="${esc(joinCode)}" placeholder="Ex. K7P2QX" autocapitalize="characters" style="text-transform:uppercase"></label>
+    <button class="p w" id="ac-join" style="margin-top:10px">Rejoindre ma société</button>
+    <button class="g w" id="ac-in" style="margin-top:8px">J'ai déjà un compte : me connecter</button>
+    <p class="note" id="ac-err" style="color:var(--coral)"></p>`}
+function acctRefresh(){const a=$('acct');if(a)a.innerHTML=acctHTML()}
+function acctErr(e){const L=LM();const m=L?L.msg(e):String(e);const x=$('ac-err');if(x)x.textContent=m;toast(m)}
+function syncPut(kind,key,data){const L=LM();if(L&&L.enabled&&L.user&&L.company)L.put(kind,L.user.id+':'+key,data)}
+function syncNote(k,v){const L=LM();if(!(L&&L.enabled&&L.user&&L.company))return;const {photo,...rest}=v;L.put('note',k,rest)}
+function sendReport(auto){const L=LM();const d=S.day;if(!(L&&L.enabled&&L.user&&L.company)){if(!auto)toast('Relie d\'abord ton appli à ta société');return}
+  if(!d.stops.length){if(!auto)toast('Pas de tournée aujourd\'hui');return}
+  const r=report(d);r.hr=(S.hours||{})[isoD()]||null;L.put('report',L.user.id+':'+(d.date||isoD()),r).then(ok=>{toast(ok?'Bilan envoyé au gérant ✅':'Pas de réseau : le bilan partira tout seul plus tard');acctRefresh()})}
+async function pullNotes(){const L=LM();if(!(L&&L.user&&L.company))return;try{const R=await L.list('note',1000);let n=0;R.forEach(r=>{const cur=S.mem[r.key];const v=r.data||{};if(!cur||(v.ts||0)>(cur.ts||0)){S.mem[r.key]={...v,photo:cur?cur.photo||'':''};n++}});if(n){save();if(S.step==='me')render()}}catch(e){console.warn(e)}}
+document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b||!/^ac-/.test(b.id))return;const L=LM();if(!L)return;
+  const v=id=>($(id)?$(id).value.trim():'');b.disabled=true;
+  try{
+    if(b.id==='ac-join'||b.id==='ac-in'){const mail=v('ac-mail'),pw=$('ac-pw').value,code=v('ac-code').toUpperCase(),name=v('ac-name')||S.name;if(!mail||!pw)throw new Error('Mets ton e-mail et un mot de passe.');if(name&&!S.name){S.name=name;save()}
+      if(b.id==='ac-join'){if(!code)throw new Error('Il faut le code de ta société (demande-le à ton gérant).');try{await L.signUp(mail,pw)}catch(err){if(/already|existe/i.test(L.msg(err)))await L.signIn(mail,pw);else throw err}await L.join(code,name)}
+      else{await L.signIn(mail,pw);if(!L.company&&code)await L.join(code,name)}
+      try{localStorage.removeItem('lmd-join')}catch(_){}toast(L.company?'Bienvenue chez '+L.company.name+' 🎉':'Connecté');xp(20,'Compte relié');pullNotes()}
+    if(b.id==='ac-join2'){await L.join(v('ac-code').toUpperCase(),S.name);toast('Bienvenue chez '+L.company.name+' 🎉');pullNotes()}
+    if(b.id==='ac-out'){await L.signOut();toast('Déconnecté')}
+    if(b.id==='ac-send'){sendReport(false)}
+  }catch(err){acctErr(err)}finally{b.disabled=false;acctRefresh()}});
+if(window.LMD)window.LMD.on(L=>{acctRefresh();if(L.user&&L.company)pullNotes()});
+if(new URLSearchParams(location.search).get('join')&&S.onboarded){meSec='Mon compte';S.step='me';}
+
 render();
 if(!S.onboarded)onb(0);
 if('serviceWorker' in navigator&&window.isSecureContext)navigator.serviceWorker.register('sw.js').catch(()=>{});
