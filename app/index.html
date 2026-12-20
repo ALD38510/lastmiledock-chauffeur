@@ -62,7 +62,8 @@ main{max-width:1180px;margin:auto;padding:24px max(4vw,16px) 64px}
 .chip[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 .pen{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;border-top:1px solid var(--line);padding:12px 0;align-items:center}
 .tag{display:inline-block;font-size:13px;padding:2px 8px;border-radius:99px;background:var(--lime);color:var(--deep);font-weight:600}
-.tag.r{background:#ffe1da;color:#8a2412}.tag.n{background:var(--line);color:var(--ink)}
+.tag.r{background:#ffe1da;color:#8a2412}
+.emp{border-top:1px solid var(--line)}.emph{all:unset;box-sizing:border-box;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;padding:12px 0;cursor:pointer}.emph .tag{margin-top:4px;display:inline-block}.av{width:42px;height:42px;border-radius:50%;background:var(--deep);color:#fff;display:grid;place-items:center;font-weight:700;font-size:18px}.empb{padding:0 0 14px}.dpae{background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:12px;margin-top:10px}.dpl{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:4px 12px;font-size:14px}.dpl span{color:var(--mute)}.socb{margin-top:12px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--bg)}.socb summary{cursor:pointer;font-weight:600}.tag.n{background:var(--line);color:var(--ink)}
 .imp{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
 .imp label{display:grid;gap:6px;place-items:center;text-align:center;padding:18px 10px;border-radius:16px;border:2px dashed var(--line);background:var(--card);cursor:pointer;font-weight:600}
 .imp label small{font-weight:400;color:var(--mute);font-size:13px}
@@ -661,7 +662,7 @@ document.addEventListener('input',e=>{if(e.target.id==='rl-q'){RL.q=e.target.val
 if(SITE){['../lib/supabase.js','../config.js','../sync.js'].reduce((pr,src)=>pr.then(()=>new Promise(r=>{const sc=document.createElement('script');sc.src=src;sc.onload=sc.onerror=r;document.head.appendChild(sc)})),Promise.resolve()).then(()=>{if(window.LMD)window.LMD.on(()=>{if(G.gtab==='real')renderReal()})})}
 
 /* ---------- Espace Patron : 6 ajouts ---------- */
-const GT=[['real','Ma société'],['marge','Marge et gazole'],['live','En direct'],['plan','Planning'],['veh','Véhicules'],['fact','Contrôle facture'],['mois','Mois'],['docs','Documents'],['equipe','Classement et primes'],['msg','Messages'],['aide','Juridique et paie']];
+const GT=[['real','Ma société'],['marge','Marge et gazole'],['live','En direct'],['plan','Planning'],['rh','Salariés'],['veh','Véhicules'],['fact','Contrôle facture'],['mois','Mois'],['docs','Documents'],['equipe','Classement et primes'],['msg','Messages'],['aide','Juridique et paie']];
 const DRV=['Karim','Julie','Mehdi','Sarah','Thomas','Inès'];
 const DAYS=['Lun','Mar','Mer','Jeu','Ven','Sam'];
 const TODAY=new Date();const dd=(y,m,d)=>new Date(y,m-1,d);const fd=d=>d.toLocaleDateString('fr-FR');
@@ -697,6 +698,8 @@ function rCDocs(){const me=G.me||'Karim',z=dz(me),c=z.contrat;const n=DOCS_C.fil
   ${DOCS_C.map(([k,l,e])=>{const x=z[k];return `<div class="li"><span><strong>${l}</strong><br><span class="sub">${x?`Déposé le ${esc(x.at)}${expTag(x)}`:'<span class="tag r">À déposer</span>'}</span></span>${fileBtn(x?'Remplacer':'Prendre en photo',`data-cdoc="${k}" capture="environment"`)}</div>`}).join('')}
   ${(()=>{const P=Object.entries((G.pay||{})[me]||{}).sort((a,b)=>b[0].localeCompare(a[0]));return `<div class="li"><span><strong>Mes fiches de paie</strong><br>${P.length?P.map(([k,x])=>`<span class="sub">${mlab(k)}</span> ${x.seen?'<span class="tag n">Lue</span>':'<span class="tag">Nouvelle</span>'} <button class="g sm" data-payread="${k}" style="min-height:32px">Ouvrir</button>`).join('<br>'):'<span class="sub">Aucune fiche pour le moment</span>'}</span><span></span></div>`})()}
   ${(z.sg||[]).map((d,i)=>`<div class="li"><span><strong>${esc(sdTitle(d))}</strong><br><span class="sub">Déposé le ${esc(d.atT||d.at)}</span></span>${d.sig?`<button class="g sm" data-csee="${esc(me)}|s${i}">✍️ Signé le ${esc(d.sig.at)}</button>`:`<button class="a sm" data-sgread="${esc(me)}|s${i}">Lire et signer</button>`}</div>`).join('')}
+  ${(()=>{const em=(G.emp||[]).find(x=>x.n===me);if(!em)return '';const m=em.mut;return `<div class="li"><span><strong>Ma mutuelle</strong><br><span class="sub">${!m?'Pas encore réglée : voyez avec votre gérant (adhésion ou dispense)':m.s==='adh'?'Vous êtes couvert·e par la mutuelle de l\'entreprise':`Dispense${m.fin?` jusqu'au ${fdS(m.fin)}`:''}`}</span></span>${(()=>{const u=m&&m.s==='disp'&&m.sg>=0&&(z.sg||[])[m.sg]&&!(z.sg||[])[m.sg].sig;return `<span class="tag ${m&&!u?'':'r'}">${!m?'À faire':u?'À signer':'OK'}</span>`})()}</div>`})()}
+  ${z.dpae?`<div class="li"><span><strong>Déclaration d'embauche (DPAE)</strong><br><span class="sub">Faite par le gérant le ${esc(z.dpae.at)} · récépissé rangé</span></span><span class="tag">OK</span></div>`:''}
   <div class="li"><span><strong>Mon contrat de travail</strong><br><span class="sub">${c?`${esc(c.t)} déposé par le gérant le ${esc(c.at)}${c.end?` · fin ${fd(new Date(c.end))}`:''}`:'Pas encore déposé par le gérant'}</span></span>${c?`<span style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"><button class="${c.seen?'g':'p'} sm" data-cread="1">${c.seen?'Relire':'Lire (nouveau)'}</button>${c.sig?`<button class="g sm" data-csee="${esc(me)}|contrat">✍️ Signé le ${esc(c.sig.at)}</button>`:`<button class="a sm" data-csign="${esc(me)}|contrat">Lire et signer</button>`}</span>`:'<span></span>'}</div>
   <p class="note">Vos documents ne sont visibles que par vous et le gérant de votre société. Ils sont chiffrés et vous pouvez les supprimer à tout moment.</p>`}
 const now=()=>new Date().toLocaleString('fr-FR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
@@ -817,49 +820,192 @@ function vMois(){const rows=S.tours.map(t=>{const c=calc(t);return{t,ca:c.rev*JO
   <h3 style="margin:18px 0 6px">Marge par tournée</h3>${rows.map(r=>`<div class="hb"><span>${esc(r.t.n)}</span><span class="t"><i style="width:${Math.abs(r.m)/mx*100}%;background:${r.m<0?'var(--coral)':'var(--deep)'}"></i></span><b class="${r.m<0?'neg':''}" style="text-align:right">${eur(r.m)}</b></div>`).join('')}
   <h3 style="margin:18px 0 6px">Marge par chauffeur (titulaire)</h3>${drv.map(([d,v])=>`<div class="li"><span>${esc(d)}</span><b class="${v<0?'neg':''}">${eur(v)}</b></div>`).join('')}
   <p class="note">Calculé avec vos tournées et vos réglages (onglet « Marge et gazole »). Le mois dernier est un exemple.</p><button class="a" data-exp="1" style="margin-top:12px;width:100%">Export pour le comptable</button></div>`}
-function ctText(f){const cdd=f.t==='CDD';return `CONTRAT DE TRAVAIL À DURÉE ${cdd?'DÉTERMINÉE':'INDÉTERMINÉE'}
+const V=x=>(x!=null&&String(x).trim())?String(x).trim():'…………';
+const fdS=s=>/^\d{4}-\d\d-\d\d$/.test(s||'')?fd(new Date(s+'T12:00')):(s||'');
+const isoL=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const numFR=s=>parseFloat(String(s||'').replace(/\s/g,'').replace(',','.'))||0;
+function cddEssai(a,b){if(!/^\d{4}-/.test(a||'')||!/^\d{4}-/.test(b||''))return '';const j=(new Date(b)-new Date(a))/864e5+1;if(j<=0)return '';const w=Math.ceil(j/7);const n=j<=184?Math.min(w,14):Math.min(w,30);return n>=30?'1 mois':`${n} jour${n>1?'s':''}`}
+const essaiOf=f=>f.essai||(f.t==='CDD'?(cddEssai(f.deb,f.fin)||'…………'):'2 mois renouvelable 1 fois');
+function ctText(f){const cdd=f.t==='CDD',s=G.soc||{};const h=numFR(f.h)||35,mh=(h*52/12),sal=numFR(f.sal);const tx=sal?(sal/mh).toFixed(4).replace('.',','):'…………';
+const mhT=h===35?'151,67':mh.toFixed(2).replace('.',',');
+return `CONTRAT DE TRAVAIL À DURÉE ${cdd?'DÉTERMINÉE':'INDÉTERMINÉE'}
 
-Entre les soussignés :
-${f.soc}, ${f.adr}, SIRET ${f.siret}, représentée par ${f.rep}, gérant,
-ci-après « l'employeur »,
-et ${f.nom}, demeurant ${f.sadr},
-ci-après « le salarié ».
+ENTRE :
+${V(s.nom)}, ${V(s.forme)} au capital social de ${V(s.capital)} euros, immatriculée au RCS de ${V(s.rcs)} sous le numéro SIREN ${V(s.siren)}, dont le siège social est situé ${V(s.adr)},
+Représentée par ${V(s.rep)}, en sa qualité de ${V(s.qual)}, dûment habilité(e) à cet effet,
+Ci-après dénommée l'« Employeur » ou l'« Entreprise »,
+D'une part,
 
-Article 1 – Engagement
-Le salarié est engagé à compter du ${f.deb||'…'}${cdd?` jusqu'au ${f.fin||'…'} inclus`:''}, en qualité de ${f.poste}.
-${cdd?`Motif du recours au CDD : ${f.motif}.
-`:''}Convention collective applicable : transports routiers et activités auxiliaires du transport (IDCC 0016).
+ET :
+${V(f.civ)} ${V(f.nom)}, demeurant ${V(f.sadr)}, de nationalité ${V(f.nat)}, né(e) le ${V(fdS(f.nais))} à ${V(f.nlieu)}, numéro de sécurité sociale : ${V(f.nir)},
+Ci-après dénommé(e) le « Salarié »,
+D'autre part,
+Ensemble dénommés « les Parties ».
 
-Article 2 – Période d'essai
-Le contrat ne deviendra définitif qu'à l'issue d'une période d'essai de ${f.essai}.
+Il a été convenu et arrêté ce qui suit :
 
-Article 3 – Fonctions
-Le salarié assure la livraison de colis sur les tournées confiées par l'employeur, avec le véhicule et le terminal fournis, dans le respect des consignes de sécurité et du code de la route.
+Article 1 - Embauche
+L'Employeur engage le Salarié dans le cadre d'un contrat à durée ${cdd?'déterminée':'indéterminée'} (ci-après dénommé « le Contrat »), à compter du ${V(fdS(f.deb))}.${cdd?` Il est conclu pour une durée déterminée jusqu'au ${V(fdS(f.fin))} inclus.
+Le Contrat est conclu pour le motif suivant : ${V(f.motif)}.`:''}
+Le Salarié déclare n'être lié à aucune autre entreprise, que ce soit au titre d'une obligation d'exclusivité ou du respect d'une clause de non-concurrence, et ne plus avoir d'engagement vis-à-vis de son précédent employeur. Toute fausse déclaration à ce sujet peut entraîner la rupture du Contrat.
+Le Salarié bénéficie des dispositions de la convention collective applicable à l'activité principale de l'Entreprise. À titre informatif, la convention collective Transports routiers et activités auxiliaires du transport (IDCC 16) est actuellement applicable au sein de l'Entreprise (ci-après dénommée la « Convention Collective »).
+La déclaration préalable à l'embauche du Salarié est effectuée auprès de l'URSSAF ${V(s.urssaf)}, avant sa prise de poste.
+Le Salarié remet à l'Employeur les renseignements nécessaires à son embauche. En cas de modification ultérieure de sa situation personnelle (état civil, adresse, situation de famille), il en informe immédiatement l'Entreprise.
 
-Article 4 – Durée du travail
-${f.h} heures par semaine, réparties selon le planning communiqué dans l'application LastMile Dock.
+Article 2 - Période d'essai
+Le Contrat ne deviendra définitif qu'au terme d'une période d'essai de ${essaiOf(f)}${cdd?'':', le renouvellement étant notifié au Salarié par courrier remis contre signature, au moins 15 jours avant le terme de la période initiale'}.
+La période d'essai correspond à une période de travail effectif. En cas de suspension du Contrat, la période d'essai est prolongée du temps de la suspension.
+Pendant la période d'essai, chacune des Parties peut rompre le Contrat sans indemnité, en respectant un délai de prévenance fixé par les textes applicables.
+Rupture à l'initiative de l'Employeur :
+– 24 heures en deçà de 8 jours de présence ;
+– 48 heures entre 8 jours et 1 mois de présence ;
+– 2 semaines après 1 mois de présence ;
+– 1 mois après 3 mois de présence.
+Rupture à l'initiative du Salarié :
+– 24 heures en deçà de 8 jours de présence ;
+– 48 heures pour une présence d'au moins 8 jours.
 
-Article 5 – Rémunération
-Salaire brut mensuel : ${f.sal} €, pour la durée du travail prévue à l'article 4.
+Article 3 - Fonctions
+Le Salarié exerce la fonction suivante : ${V(f.poste)}, ${V(f.qualif)}.
+${cdd?'Il exerce les missions décrites dans sa fiche de poste annexée au Contrat. ':''}Il accomplit ses fonctions avec diligence et sérieux.
+Les fonctions du Salarié sont évolutives en fonction des besoins et contraintes des activités de l'Entreprise. Ses missions comprennent donc toutes les tâches qui sont, directement ou indirectement, associées à son poste.
 
-Article 6 – Lieu de travail
-Dépôt de ${f.lieu} et tournées rattachées.
+Article 4 - Durée du travail
+Le Salarié effectue son travail ${h>=35?'à temps plein':'à temps partiel'}, soit ${String(h).replace('.',',')} heures par semaine, mensualisées à ${mhT} heures.
+L'horaire de travail du Salarié est réparti du lundi au samedi selon le planning communiqué, avec un repos hebdomadaire d'au moins 35 heures consécutives.
+Le Salarié peut être amené à effectuer des heures supplémentaires sur seule demande expresse et préalable de l'Employeur.
 
-Article 7 – Documents
-Le salarié fournit une pièce d'identité, sa carte Vitale, un RIB et un permis B valide, déposés dans son espace de l'application.
+Article 5 - Rémunération
+En contrepartie de ses fonctions et pour la durée du travail fixée, le Salarié perçoit une rémunération chaque mois échu en 12 mensualités de ${V(f.sal)} euros bruts de base chacune.
+La rémunération correspond à ${tx} euros bruts de base par heure de travail, hors majoration.
+En cas d'heures supplémentaires, la majoration sera de :
+• 25 % pour les 8 premières heures (de la 36e à la 43e heure par semaine) ;
+• 50 % pour les heures suivantes (à partir de la 44e heure par semaine).
 
-Fait à ${f.lieu}, le ${new Date().toLocaleDateString('fr-FR')}, en deux exemplaires.
+Article 6 - Lieu de travail
+Le Salarié exerce ses fonctions en itinérance, majoritairement chez les clients et prestataires de l'Entreprise.
+Il est rattaché administrativement aux locaux de l'Entreprise situés à l'adresse du siège social : ${V(s.adr)}.
+Il effectue tous les déplacements professionnels nécessaires à l'accomplissement de sa mission. Il pourra être joint aux heures habituelles de travail chaque fois que les besoins de l'Entreprise le justifient.
 
-L'employeur                                Le salarié`}
-const CT0={t:'CDI',soc:'ALD Livraison',adr:'adresse du siège',siret:'000 000 000 00000',rep:'Antoine',nom:'',sadr:'adresse du salarié',poste:'chauffeur-livreur',deb:'',fin:'',motif:'accroissement temporaire d\'activité (période de fin d\'année)',essai:'2 mois',h:'35',sal:'1 850',lieu:'Chambéry'};
-function ctBox(){const f={...CT0,...(G.ct||{})};if(!f.nom)f.nom='Karim';const cdd=f.t==='CDD';
-  const inp=(k,l,ph='')=>`<label class="f">${l}<input data-ctf="${k}" value="${esc(f[k]||'')}" placeholder="${esc(ph)}"></label>`;
-  return `<div class="box"><div class="hd"><h2>Créer un contrat à partir d'un modèle</h2><span class="sp"></span><div class="chips"><button class="chip" data-ctt="CDI" aria-pressed="${!cdd}">CDI</button><button class="chip" data-ctt="CDD" aria-pressed="${cdd}">CDD</button></div></div>
-  <div class="row">${inp('nom','Salarié')}${inp('poste','Poste')}${inp('deb','Date de début','ex. 04/01/2027')}${cdd?inp('fin','Date de fin','ex. 31/03/2027'):''}${inp('sal','Salaire brut mensuel (€)')}${inp('h','Heures par semaine')}${inp('essai','Période d\'essai')}${inp('lieu','Dépôt')}${inp('soc','Société')}${inp('rep','Représentée par')}${inp('siret','SIRET')}${inp('adr','Adresse de la société')}${inp('sadr','Adresse du salarié')}</div>
-  ${cdd?`<label class="f" style="margin-top:10px">Motif du CDD (obligatoire)<input data-ctf="motif" value="${esc(f.motif)}"></label>`:''}
+Article 7 - Frais professionnels
+Le Salarié bénéficie du remboursement des frais professionnels qu'il pourrait engager dans le cadre de son activité professionnelle. L'Entreprise fixe les règles internes de remboursement des frais professionnels.
+
+Article 8 - Absences
+En cas d'absence prévisible, le Salarié demande l'accord préalable de l'Employeur.
+En cas d'absence imprévisible, le Salarié doit prévenir ou faire prévenir immédiatement l'Employeur et fournir un certificat médical justifiant son absence dans les 48 heures.
+En cas de prolongation d'arrêt de travail, le Salarié transmet dans les mêmes délais le certificat médical justifiant cette prolongation.
+
+Article 9 - Congés payés
+Le Salarié a droit aux congés payés dont la durée est fixée selon les articles L.3141-3 et suivants du Code du travail.
+L'Employeur fixe les dates des congés en tenant compte des nécessités de service et des souhaits du Salarié.
+
+Article 10 - Outils et documents professionnels
+Tous les outils professionnels mis à la disposition du Salarié pour l'exercice de ses fonctions, ainsi que tous documents, sous quelque forme ou sur quelque support que ce soit, en rapport avec les activités de l'Entreprise et que le Salarié serait amené à détenir, ainsi que toute copie ou reproduction, restent la propriété de celle-ci et doivent lui être restitués sur simple demande et impérativement en cas de cessation des fonctions.
+Le Salarié ne peut utiliser les outils mis à sa disposition dans un cadre extra-professionnel ou personnel, sauf accord préalable de l'Employeur.
+Tout manquement à cette obligation constitue une faute pouvant entraîner une sanction disciplinaire allant jusqu'à la rupture du Contrat.
+En cas de vol ou de perte, le Salarié s'engage à procéder dans les meilleurs délais à une déclaration auprès des services de police et de l'Employeur.
+
+Article 11 - Obligation d'exclusivité
+Durant toute la durée de son Contrat, le Salarié s'engage à demander une autorisation expresse préalable à l'Entreprise pour l'exercice de toute autre activité professionnelle, salariée ou non salariée, directement ou par personne physique ou morale interposée.
+Tout manquement à cette obligation constitue une faute pouvant entraîner une sanction disciplinaire allant jusqu'à la rupture du Contrat.
+
+Article 12 - Obligation de confidentialité
+Au cours de l'exécution du Contrat et après sa cessation pendant une durée de 15 ans, le Salarié sera tenu à une discrétion absolue sur tous les faits, documents, données ou renseignements dont il pourrait prendre connaissance en raison de ses fonctions au sein de l'Entreprise et qui concernent tant son fonctionnement que son savoir-faire et ses projets.
+Le Salarié s'engage à prendre toutes précautions afin de protéger la confidentialité des informations auxquelles il a accès. Il s'engage en particulier à :
+• ne pas utiliser les données auxquelles il peut accéder à des fins autres que celles prévues par ses fonctions ;
+• ne divulguer ces données qu'aux personnes dûment autorisées, en raison de leurs fonctions, à en recevoir communication ;
+• ne faire aucune copie de ces données sauf si cela est nécessaire à l'exécution de ses fonctions ;
+• prendre toutes les précautions nécessaires afin d'éviter l'utilisation détournée ou frauduleuse de ces données ;
+• s'assurer, dans la limite de ses attributions, que seuls des moyens de communication sécurisés seront utilisés pour traiter et transférer ces données ;
+• être particulièrement vigilant sur le maintien de la confidentialité des données lorsqu'il fait usage d'informations professionnelles en dehors des locaux de l'Entreprise ;
+• lors de la cessation de ses fonctions, restituer intégralement les données, fichiers informatiques et tout support d'information relatif à ces données.
+Le Salarié s'engage à respecter les procédures internes relatives à la protection et à la sécurité des données et du système d'information de l'Entreprise.
+Cette obligation de confidentialité s'applique à l'égard des tiers comme à l'égard des salariés de l'Entreprise. Elle est maintenue sans limitation de durée après la cessation des fonctions pour tout ce qui concerne l'utilisation et la communication de données à caractère personnel.
+Tout manquement à cette obligation constitue une faute pouvant entraîner une sanction pénale ainsi qu'une sanction disciplinaire allant jusqu'à la rupture du Contrat.
+
+Article 13 - Véhicule mis à disposition
+Compte tenu de la nature des fonctions du Salarié, l'Entreprise met à sa disposition un véhicule, destiné à un usage exclusivement professionnel.
+Le Salarié doit assurer une utilisation conforme du véhicule et notamment :
+• être en possession des documents administratifs et de contrôle du véhicule ;
+• s'assurer en permanence du parfait état de marche du véhicule et veiller à la réalisation des opérations prévues au carnet d'entretien ;
+• signaler toute défectuosité et demander les réparations qu'exige l'état du véhicule ;
+• signaler dès le retour d'un déplacement les accidents, incidents ou faits anormaux survenus au véhicule et faire établir les constats correspondants ;
+• régler les amendes découlant des procès-verbaux et contraventions qui lui sont imputables au titre de l'utilisation et de la conduite du véhicule ou par défaut de présentation de documents, sauf si ce défaut incombe à l'Entreprise elle-même.
+Les frais de carburant, d'entretien et d'assurance sont pris en charge conformément aux règles déterminées dans l'Entreprise.
+Le Salarié tient un décompte des trajets parcourus à titre professionnel et fait parvenir à l'Entreprise les justificatifs des déplacements effectués.
+Le Salarié restituera le véhicule lors de la rupture de son Contrat ou à tout moment en cours de Contrat sur simple demande de l'Employeur (notamment en cas d'absence prolongée). En cas de dispense de préavis, il le restituera à la date de son départ effectif.
+
+Article 14 - Permis de conduire
+Le Salarié déclare expressément qu'à la date de conclusion du Contrat, il est titulaire d'un permis de conduire valide lui permettant d'exécuter ses fonctions, et qu'il ne se trouve pas en instance de décision administrative ou judiciaire pouvant entraîner une suspension de son permis.
+Il s'engage expressément, dans l'hypothèse où il ferait l'objet d'une mesure de suspension ou de retrait du permis de conduire, à en informer sans délai l'Entreprise, afin que soit étudiée toute solution alternative.
+Les Parties déclarent expressément que la possession par le Salarié d'un permis de conduire valide constitue un élément substantiel et déterminant du Contrat.
+Ainsi, toute mesure, définitive ou temporaire, ayant pour effet de priver le Salarié de l'usage de son permis de conduire place automatiquement l'intéressé hors du lien de subordination qui le lie à l'Entreprise dans le cadre des fonctions fixées ci-dessus.
+En aucun cas, la responsabilité civile et/ou pénale de l'Employeur ne pourra être engagée en cas de manquement du Salarié aux obligations mises à sa charge ci-dessus et acceptées expressément par celui-ci.
+
+Article 15 - Mutuelle santé, prévoyance et retraite complémentaire
+Conformément à l'accord de branche applicable à la Convention Collective (IDCC 16), l'Entreprise s'engage à mettre en place une mutuelle santé collective obligatoire destinée à couvrir l'ensemble des salariés, y compris ceux en contrat à durée déterminée.
+En attendant la mise en place effective de cette mutuelle, le Salarié est informé qu'il doit maintenir sa couverture santé individuelle. Dès sa mise en place, il sera invité à y adhérer selon les modalités prévues par l'accord de branche, avec une participation financière de l'Employeur conforme à la réglementation en vigueur.
+Caisse de retraite complémentaire : ${V(s.retraite)}. Organisme de prévoyance : ${V(s.prev)}.
+
+Article 16 - Conditions d'exécution du Contrat
+Le Salarié consacre tous ses soins à l'exercice de son activité professionnelle et observe toutes les instructions et consignes particulières qui lui sont données à titre individuel et collectif.
+Le Salarié est tenu d'une obligation générale de loyauté envers l'Entreprise. Il s'engage, préalablement à toute démarche contentieuse, à prévenir l'Entreprise des griefs qu'il entend formuler et à tenter de trouver une solution conciliant les intérêts légitimes des Parties.
+De même, il lui est strictement interdit de commettre tout acte de concurrence déloyale à l'encontre de l'Entreprise, pendant ou après la rupture de son Contrat, ce qui comprend les actes de confusion, d'appropriation d'informations confidentielles ou de fichiers stratégiques, de dénigrement, de détournement de clientèle ou de débauchage de salarié.
+
+Article 17 - Développement des compétences
+L'Entreprise veille à l'adaptation du Salarié à sa fonction en application de l'article L6321-1 du Code du travail. Elle peut proposer des formations visant à développer ses compétences, auxquelles le Salarié devra assister.
+Le Salarié bénéficie tous les deux ans d'un entretien consacré à ses perspectives d'évolution professionnelle, notamment en termes de qualification et d'emploi.
+
+Article 18 - Traitement et protection des données personnelles
+L'Entreprise collecte certaines données personnelles du Salarié, qui font l'objet d'un traitement adapté par le responsable de traitement désigné par l'Entreprise.
+Cette collecte a notamment pour finalités :
+• la gestion administrative du Salarié (versement du salaire, courriers, déclarations auprès de l'URSSAF, des organismes de mutuelle, de prévoyance et de retraite, déclarations d'accidents du travail, suivi des visites médicales, élections du CSE, etc.) ;
+• la mise à disposition des outils nécessaires à l'exercice des fonctions (dont l'application de gestion des tournées et des documents) ;
+• l'organisation du travail (plannings, gestion des tournées, à l'exclusion de tout traitement permettant un contrôle individuel de la productivité) ;
+• la gestion des carrières, de la mobilité et de la formation ;
+• la sécurité des biens et des personnes ;
+• la réalisation d'enquêtes internes et d'études statistiques en lien avec la vie professionnelle ;
+• l'amélioration de la qualité des services proposés par l'Entreprise.
+L'Entreprise équipe ses véhicules d'un système de géolocalisation afin d'assurer le suivi et la facturation de la prestation de transport et de livraison. Ce système ne permet pas de contrôler les déplacements en dehors du temps de travail.
+Les informations personnelles du Salarié sont conservées aussi longtemps que nécessaire à l'exécution du Contrat et au respect des obligations légales de conservation. L'Entreprise met en place tous les moyens aptes à assurer leur confidentialité et leur sécurité.
+L'accès aux données personnelles est strictement limité aux personnes habilitées à les traiter en raison de leurs fonctions. Elles peuvent être communiquées à des tiers liés à l'Entreprise par contrat pour l'exécution de tâches nécessaires à la gestion du Contrat (cabinet comptable ou de paie, avocat, service de santé au travail, administration fiscale, France Travail, caisses sociales…), qui ne peuvent les utiliser que dans le respect de la réglementation.
+Les destinataires des données sont situés au sein de l'Union européenne. Si des données devaient être transférées hors de l'Union européenne, l'Entreprise mettrait en œuvre les garanties appropriées.
+Le Salarié bénéficie d'un droit d'accès, de rectification, de portabilité et d'effacement de ses données, ainsi que de limitation du traitement. Il peut également, pour des motifs légitimes, s'opposer au traitement des données le concernant. Pour exercer ces droits, il adresse sa demande par e-mail à l'Employeur. Il peut introduire une réclamation auprès de la CNIL.
+
+Article 19 - Acceptation des lettres recommandées électroniques
+Le Salarié accepte l'envoi par voie électronique des courriers recommandés de l'Entreprise relatifs à son Contrat.
+Le Salarié transmet sur première demande de l'Employeur son adresse électronique personnelle à laquelle ces courriers pourront être envoyés. En cas de changement ultérieur de cette adresse, il en informe l'Employeur.
+
+${cdd?`Article 20 - Fin de contrat
+Au terme du Contrat, le Salarié percevra une indemnité de fin de contrat aux conditions et taux fixés par le Code du travail, égale à 10 % de la rémunération totale brute perçue.
+Cette indemnité ne sera pas versée dans les cas suivants :
+• si les relations contractuelles se poursuivent par un contrat à durée indéterminée ;
+• en cas de refus du Salarié d'accepter la conclusion d'un contrat à durée indéterminée pour occuper le même emploi ou un emploi similaire, assorti d'une rémunération au moins équivalente ;
+• en cas de rupture anticipée à l'initiative du Salarié, pour faute grave ou en cas de force majeure.`:`Article 20 - Rupture du contrat
+Le Contrat prendra fin par la volonté de l'une ou l'autre des Parties, dans les conditions prévues par les articles L1231-1 et suivants du Code du travail.
+En cas de démission ou de licenciement, sauf faute grave ou lourde ou force majeure, les Parties respecteront un préavis d'une durée fixée conformément aux dispositions légales et/ou conventionnelles. L'Entreprise se réserve le droit de dispenser, totalement ou partiellement, le Salarié d'exécuter son préavis, en contrepartie du versement d'une indemnité compensatrice de préavis.`}
+
+Fait à ${V(f.lieu)}, le ${new Date().toLocaleDateString('fr-FR')}, en double exemplaire, dont un est remis à chacune des Parties.
+
+Le Salarié                                Pour l'Entreprise
+${V(f.civ)} ${V(f.nom)}                   ${V(s.rep)}, ${V(s.qual)}`}
+const CT0={t:'CDI',civ:'Monsieur',nom:'',sadr:'',nat:'',nais:'',nlieu:'',nir:'',poste:'chauffeur livreur',qualif:'',deb:'',fin:'',motif:'accroissement temporaire de l\'activité (préciser : …)',essai:'',h:'35',sal:'',lieu:''};
+const SOC0={nom:'',forme:'SAS',capital:'',rcs:'',siren:'',adr:'',rep:'',qual:'Président',urssaf:'',retraite:'',prev:''};
+const empCt=e=>({key:e.n,nom:`${e.n}${e.nom?' '+e.nom:''}`,civ:e.civ||'Monsieur',t:e.t,poste:e.poste||'chauffeur livreur',deb:e.deb||'',fin:e.fin||'',motif:e.motif||CT0.motif,sal:e.sal||'',h:e.h||'35'});
+const ctF=()=>{const e=(G.emp||[]).find(x=>!x.out);return {...CT0,...(e?empCt(e):{}),...(G.ct||{})}};
+function socBox(open){const s={...SOC0,...(G.soc||{})};const L=[['nom','Nom de la société'],['forme','Forme (SAS, SARL…)'],['capital','Capital (€)'],['rcs','Ville du RCS'],['siren','SIREN'],['adr','Adresse du siège'],['rep','Représentée par'],['qual','En qualité de'],['urssaf','URSSAF de rattachement'],['retraite','Caisse de retraite complémentaire'],['prev','Organisme de prévoyance']];
+  return `<details class="socb" ${open?'open':''}><summary>🏢 Infos de ma société (contrats et DPAE)${s.nom?` · ${esc(s.nom)}`:' · <b style="color:var(--coral)">à remplir</b>'}</summary><div class="row" style="margin-top:8px">${L.map(([k,l])=>`<label class="f">${l}<input data-socf="${k}" value="${esc(s[k]||'')}"></label>`).join('')}</div><p class="note">Remplies une fois, elles servent pour tous les contrats et toutes les DPAE.</p></details>`}
+function ctBox(){const f=ctF();const cdd=f.t==='CDD';const E=(G.emp||[]).filter(e=>!e.out);
+  const inp=(k,l,ph='',ty='text')=>`<label class="f">${l}<input type="${ty}" data-ctf="${k}" value="${esc(f[k]||'')}" placeholder="${esc(ph)}"></label>`;
+  const sug=cdd?cddEssai(f.deb,f.fin):'';
+  return `<div class="box" id="ct-box"><div class="hd"><h2>Créer un contrat (modèle de la société)</h2><span class="sp"></span><div class="chips"><button class="chip" data-ctt="CDI" aria-pressed="${!cdd}">CDI</button><button class="chip" data-ctt="CDD" aria-pressed="${cdd}">CDD</button></div></div>
+  <label class="f">Salarié<select data-ctemp="1">${E.map(e=>`<option value="${esc(e.n)}" ${f.key===e.n?'selected':''}>${esc(e.n)}${e.nom?' '+esc(e.nom):''}</option>`).join('')}</select></label>
+  ${socBox(!(G.soc&&G.soc.nom))}
+  <div class="row" style="margin-top:8px">${inp('civ','Civilité','Monsieur / Madame')}${inp('nom','Prénom et nom')}${inp('sadr','Adresse du salarié')}${inp('nat','Nationalité')}${inp('nais','Né(e) le','','date')}${inp('nlieu','À (lieu de naissance)')}${inp('nir','N° de sécurité sociale')}${inp('poste','Poste')}${inp('qualif','Statut et classification','ex. statut …, groupe …, coefficient …')}${inp('deb','Date de début','','date')}${cdd?inp('fin','Date de fin','','date'):''}${inp('sal','Salaire brut mensuel (€)','ex. 2 041,36')}${inp('h','Heures par semaine')}${inp('essai','Période d\'essai',cdd?(sug||'calculée avec les dates'):'2 mois renouvelable 1 fois')}${inp('lieu','Fait à')}</div>
+  ${cdd?`<label class="f" style="margin-top:10px">Motif précis du CDD (obligatoire)<input data-ctf="motif" value="${esc(f.motif)}"></label>${sug?`<p class="note">Pour ce CDD, période d'essai maximum : <b>${sug}</b> (1 jour par semaine de contrat). L'appli la met toute seule si vous laissez la case vide.</p>`:''}`:''}
   <label class="f" style="margin-top:10px">Aperçu (modifiable)<textarea id="ct-txt" style="min-height:260px;font-size:13px">${esc(ctText(f))}</textarea></label>
-  <button class="p" id="ct-send" style="margin-top:10px;width:100%">Déposer dans l'appli de ${esc(f.nom)}</button>
-  <p class="note">Modèle de départ, à faire valider par votre expert-comptable ou un juriste (voir l'onglet « Juridique et paie »). Un CDD doit indiquer son motif et sa date de fin, sinon il peut être requalifié en CDI. Période d'essai : 2 mois maximum en CDI pour un ouvrier ; en CDD, 1 jour par semaine de contrat, dans la limite de 2 semaines si le CDD dure 6 mois ou moins, et d'un mois au-delà.</p></div>`}
+  <button class="p" id="ct-send" style="margin-top:10px;width:100%">Déposer dans l'appli de ${esc(f.key||f.nom||'…')} pour signature</button>
+  <p class="note">Modèle repris des contrats de votre société (clauses validées), sans aucune donnée de salarié : tout se remplit ici. À faire relire par votre juriste ou expert-comptable avant usage (onglet « Juridique et paie »). Les cases vides restent en « ………… ». Les données d'identité (n° de sécu, naissance) ne servent qu'au contrat et restent réservées au gérant.</p></div>`}
 function vAide(){const T=[['paie','Fiches de paie','Bulletins de salaire chaque mois, déclarations sociales, soldes de tout compte.'],['contrat','Contrats et droit du travail','Relecture d\'un CDI ou d\'un CDD, avenant, rupture, avertissement.'],['litige','Litige avec un donneur d\'ordre','Pénalités abusives, retards de paiement, rupture de contrat de sous-traitance.'],['compta','Comptabilité et fiscalité','Bilan, TVA, création ou cession de société.']];
   return `<div class="box"><div class="hd"><h2>Juridique et paie</h2><span class="sp"></span><span class="sub">Mise en relation</span></div>
   <p class="note" style="margin:0 0 8px">Choisissez votre besoin : un professionnel partenaire vous rappelle. Les éléments utiles (contrats, heures du planning, km) peuvent lui être transmis depuis l'appli, avec votre accord.</p>
@@ -885,24 +1031,125 @@ function vDocs(){const all=G.docs.flatMap(([n,ds])=>ds.filter(x=>x[1]&&days(x[1]
     <br><span class="sub">Contrat</span> ${c?`<span class="tag">${esc(c.t)}</span> <span class="sub">déposé le ${esc(c.at)} · ${c.sig?`<b style="color:var(--deep)">✍️ signé par ${esc(n)} le ${esc(c.sig.at)}${c.sigE?' et par vous':' · à signer par vous'}</b>`:c.seen?`lu par ${esc(n)} le ${esc(c.seen)}, pas encore signé`:'pas encore lu'}</span>${c.sig?` <button class="g sm" data-csee="${esc(n)}|contrat">${c.sigE?'Voir / PDF':'Contresigner'}</button>`:''}`:'<span class="tag r">À déposer</span>'}
     ${(z.sg||[]).map((d,k)=>`<br><span class="sub">${esc(sdTitle(d))}</span> ${d.sig?`<span class="tag">Signé ${esc(d.sig.at)}</span> <button class="g sm" data-csee="${esc(n)}|s${k}">${d.sigE?'Voir / PDF':'Contresigner'}</button>`:'<span class="tag r">En attente du salarié</span>'}`).join('')}
     <br><button class="g sm" data-sgnew="${esc(n)}|materiel" style="margin-top:6px">Faire signer : remise de matériel</button> <button class="g sm" data-sgnew="${esc(n)}|avenant" style="margin-top:6px">Faire signer : avenant</button>
+    ${(()=>{const em=(G.emp||[]).find(x=>x.n===n);return em?`<br><span class="sub">DPAE</span> ${em.dpae?`<span class="tag">Récépissé rangé</span>`:`<span class="tag r">À faire</span> <button class="g sm" data-gt="rh">Faire la DPAE</button>`}`:''})()}
     ${ds.filter(([l])=>/médicale/i.test(l)).map(([l,d])=>`<br><span class="sub">${esc(l)} · fin ${fd(d)}</span> ${due(d)}`).join('')}</span>
     <span style="display:grid;gap:6px"><select data-ctype="${esc(n)}" style="min-height:40px;width:auto"><option ${c&&c.t==='CDI'?'selected':''}>CDI</option><option ${c&&c.t==='CDD'?'selected':''}>CDD</option></select>${fileBtn(c?'Nouveau contrat':'Déposer le contrat',`data-cct="${esc(n)}"`)}${miss.length?`<button class="g sm" data-remind="${esc(n)}">Relancer</button>`:''}</span></div>`}).join('')}
   <p class="note">Rappel 60 jours avant la fin d'un permis, d'une pièce d'identité, d'un CDD ou d'une visite médicale. Ces documents contiennent des données personnelles : ils sont chiffrés et réservés au gérant et au salarié concerné.</p></div>${payBox()}${ctBox()}`}
-const GV={real:()=>{setTimeout(renderReal,0);return '<div id="realbox"><p class="note">Chargement…</p></div>'},equipe:vEquipe,msg:vMsg,aide:vAide,live:vLive,plan:vPlan,veh:vVeh,fact:vFact,mois:vMois,docs:vDocs};
-const TILE={real:['🏢','Ma société (en vrai)'],marge:['💶','Marge et gazole'],live:['📍','En direct'],plan:['🗓️','Planning'],veh:['🚚','Véhicules'],fact:['🧾','Contrôle facture'],mois:['📊','Mon mois'],docs:['📁','Documents'],equipe:['🏆','Classement et primes'],msg:['💬','Messages'],aide:['⚖️','Juridique et paie']};
-function gTodo(){const t=[];try{let us=0,ce=0,cdd=0;Object.keys(G.dd||{}).forEach(n=>sdList(n).forEach(([,d])=>{if(!d.sig)us++;else if(!d.sigE)ce++;if(d.t==='CDD'&&d.end){const j=(new Date(d.end)-TODAY)/864e5;if(j>=0&&j<=15)cdd++}}));if(us)t.push(['docs',`${us} document${us>1?'s':''} pas encore signé${us>1?'s':''} par le salarié`,'✍️',us]);if(ce)t.push(['docs',`${ce} document${ce>1?'s':''} à contresigner`,'🖊️',ce]);if(cdd)t.push(['docs',`${cdd} CDD se termine${cdd>1?'nt':''} dans moins de 15 jours`,'⏳',cdd])}catch(_){}const pn=S.pens.filter(p=>p.s==='todo').length;if(pn)t.push(['fact',`${pn} pénalité${pn>1?'s':''} à contester`,'🧾',pn]);
+const deN=n=>(/^[aeiouyéèêàâîôûh]/i.test(n)?"d'":'de ')+n;
+const DPAE_URL='https://www.net-entreprises.fr/declaration/dpae/',DPAE_AIDE='https://www.service-public.gouv.fr/entreprendre/vosdroits/R57098';
+const pday=n=>{const d=new Date(TODAY);d.setDate(d.getDate()+n);return d};
+if(!G.emp){G.emp=[
+  {n:'Karim',nom:'',civ:'Monsieur',poste:'chauffeur livreur',t:'CDI',deb:isoL(pday(-640)),h0:'07:30',fin:'',sal:'',h:'35',tel:'',dpae:{at:fd(pday(-642)),f:'recepisse-dpae-karim.pdf'}},
+  {n:'Julie',nom:'',civ:'Madame',poste:'chauffeur livreur',t:'CDD',deb:isoL(pday(-50)),h0:'07:30',fin:isoL(dd(Y+1,1,31)),motif:'accroissement temporaire de l\'activité (pic de fin d\'année)',sal:'',h:'35',tel:'',dpae:{at:fd(pday(-52)),f:'recepisse-dpae-julie.pdf'}},
+  {n:'Mehdi',nom:'',civ:'Monsieur',poste:'chauffeur livreur',t:'CDI',deb:isoL(pday(-400)),h0:'07:45',fin:'',sal:'',h:'35',tel:'',dpae:{at:fd(pday(-401)),f:'recepisse-dpae-mehdi.pdf'}},
+  {n:'Sarah',nom:'',civ:'Madame',poste:'chauffeur livreur',t:'CDI',deb:isoL(pday(-220)),h0:'07:30',fin:'',sal:'',h:'35',tel:'',dpae:{at:fd(pday(-221)),f:'recepisse-dpae-sarah.pdf'}},
+  {n:'Thomas',nom:'',civ:'Monsieur',poste:'chauffeur livreur',t:'CDD',deb:isoL(pday(-80)),h0:'08:00',fin:isoL(dd(Y+1,3,31)),motif:'accroissement temporaire de l\'activité (nouvelle tournée)',sal:'',h:'35',tel:'',dpae:{at:fd(pday(-81)),f:'recepisse-dpae-thomas.pdf'}},
+  {n:'Inès',nom:'',civ:'Madame',poste:'chauffeur livreur',t:'CDD',deb:isoL(pday(3)),h0:'07:30',fin:isoL(pday(93)),motif:'accroissement temporaire de l\'activité (pic de fin d\'année)',sal:'',h:'35',tel:'',dpae:null}];
+  if(!G.docs.some(([x])=>x==='Inès'))G.docs.push(['Inès',[]]);gsave()}
+if(!G.mutSeed){G.mutSeed=1;(G.emp||[]).forEach(e=>{if(e.n==='Inès'||e.mut)return;if(e.n==='Mehdi')e.mut={s:'disp',k:'conj',fin:isoL(pday(21)),sg:-1,at:fd(pday(-380)),j:'attestation-mutuelle-conjoint.pdf'};else e.mut={s:'adh',at:fdS(e.deb),f:'attestation-adhesion-'+e.n.toLowerCase()+'.pdf'}});gsave()}
+const eDeb=e=>new Date((e.deb||isoL(TODAY))+'T'+(e.h0||'08:00'));
+function dlFile(fn,text,type,title){(async()=>{let dl=null;try{dl=await claude.use('downloads')}catch(err){}
+  if(dl){try{await dl.save({filename:fn,data:new Blob(['\ufeff'+text],{type})});return}catch(err){}}
+  if(SITE){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+text],{type}));a.download=fn;document.body.appendChild(a);a.click();a.remove();return}
+  dlg(title,'Le téléchargement n\'est pas possible ici : copiez le contenu (il s\'ouvre dans Excel une fois enregistré en .csv).',text,'Fermer',null)})()}
+const MUT_M=[['cdd12','Je suis en CDD de moins de 12 mois.',0,'cdd'],['cdd3','Mon CDD dure 3 mois ou moins et j\'ai déjà une mutuelle individuelle responsable.',1,'cdd'],['cdd12c','Je suis en CDD d\'au moins 12 mois et j\'ai déjà une mutuelle individuelle.',1,'cdd'],['tp','Je suis à temps partiel ou apprenti(e) et la cotisation représenterait au moins 10 % de mon salaire brut.',0,''],['css','Je bénéficie de la Complémentaire santé solidaire.',1,'date'],['indiv','J\'avais déjà une mutuelle individuelle à mon embauche (dispense jusqu\'à son échéance).',1,'date'],['conj','Je suis déjà couvert(e) par une autre mutuelle collective obligatoire (par exemple celle de mon conjoint, comme ayant droit).',1,'an']];
+const mutM=k=>MUT_M.find(m=>m[0]===k)||MUT_M[0];
+function mutFin(e,k,v){const m=mutM(k);if(m[3]==='cdd')return e.fin||v||'';if(m[3]==='an'){const d=new Date(TODAY);d.setFullYear(d.getFullYear()+1);return v||isoL(d)}return v||''}
+function mutText(e,k,fin){const s=G.soc||{};const m=mutM(k);return `DEMANDE DE DISPENSE D'ADHÉSION AU RÉGIME COLLECTIF DE MUTUELLE SANTÉ
+
+Je soussigné(e) ${e.civ||''} ${e.n}${e.nom?' '+e.nom:''}, salarié(e) de ${V(s.nom)} en qualité de ${e.poste||'…'} à compter du ${fdS(e.deb)} (${e.t}${e.t==='CDD'&&e.fin?` jusqu'au ${fdS(e.fin)}`:''}),
+
+demande à être dispensé(e) d'adhérer au régime collectif et obligatoire de remboursement de frais de santé mis en place dans l'entreprise, pour le motif suivant :
+
+☑ ${m[1]}
+
+${m[2]?'Je joins le justificatif correspondant.\n':''}${fin?`Cette dispense prend fin le ${fdS(fin)}. ${m[3]==='an'?'Je fournirai chaque année un nouveau justificatif.':''}`:'Cette dispense vaut tant que je remplis la condition ci-dessus.'}
+
+J'ai bien noté que :
+– cette dispense est demandée à mon initiative ;
+– je ne bénéficierai ni des garanties du régime collectif ni de la participation financière de l'employeur ;
+– je pourrai à tout moment demander à adhérer au régime, par écrit ;
+– je serai obligatoirement affilié(e) dès que je ne remplirai plus les conditions de la dispense, et je m'engage à informer l'employeur de tout changement de ma situation.
+
+Références : articles L911-7, R242-1-6 et D911-2 et suivants du Code de la sécurité sociale, et acte de mise en place du régime dans l'entreprise.`}
+function mutTag(e){const m=e.mut;if(!m)return '<span class="tag r">🩺 Mutuelle à régler</span>';if(m.s==='adh')return '<span class="tag">Mutuelle ✓</span>';const z=dz(e.n);const d=(z.sg||[])[m.sg];if(d&&!d.sig)return '<span class="tag n">🩺 Dispense à signer</span>';if(m.fin&&days(new Date(m.fin+'T12:00'))<=30)return `<span class="tag r">Dispense finit le ${fdS(m.fin)}</span>`;return '<span class="tag">Dispense signée</span>'}
+function mutBox(e,i){const m=e.mut;const z=dz(e.n);const d=m&&m.s==='disp'?(z.sg||[])[m.sg]:null;const k=G.mutk||'cdd12';const mm=mutM(k);
+  return `<div class="dpae"><h3 style="margin:0 0 6px">🩺 Mutuelle ${esc(deN(e.n))}</h3>
+  ${m?`<p style="margin:0 0 8px">${m.s==='adh'?`<span class="tag">Adhère</span> <span class="sub">depuis le ${esc(m.at)}${m.f?` · attestation « ${esc(m.f)} » rangée`:' · attestation pas encore rangée'}</span>`:`<span class="tag ${m.sg<0||d&&d.sig?'':'n'}">Dispense ${m.sg<0?'signée (papier)':d&&d.sig?'signée le '+esc(d.sig.at):'envoyée, pas encore signée'}</span> <span class="sub">${esc(mutM(m.k)[1])}${m.fin?` · jusqu'au ${fdS(m.fin)}`:''}${m.j?` · justificatif « ${esc(m.j)} » rangé`:mutM(m.k)[2]?' · justificatif à ranger':''}</span>${d&&d.sig?` <button class="g sm" data-csee="${esc(e.n)}|s${m.sg}">Voir / PDF</button>`:''}`}</p>`:'<p class="note" style="margin:0 0 8px">À régler dès l\'embauche : le salarié adhère, ou demande une dispense écrite.</p>'}
+  <div class="row"><button class="${m&&m.s==='adh'?'g':'p'} sm" data-mutadh="${i}">✓ Il/elle adhère</button>${fileBtn(m&&m.s==='adh'&&m.f?'Remplacer l\'attestation':'Ranger l\'attestation d\'adhésion',`data-mutf="${i}"`)}</div>
+  <h3 style="margin:12px 0 6px;font-size:15px">Ou : dispense signée au doigt</h3>
+  <label class="f">Motif (cas prévus par la loi)<select data-mutk="1">${MUT_M.map(x=>`<option value="${x[0]}" ${x[0]===k?'selected':''}>${esc(x[1])}</option>`).join('')}</select></label>
+  ${mm[3]==='date'?`<label class="f" style="margin-top:8px">Fin de la dispense (fin de la CSS ou de la mutuelle individuelle)<input type="date" data-mutfin="1" value="${esc(G.mutfin||'')}"></label>`:''}
+  <div class="row" style="margin-top:8px"><button class="a sm" data-mutdisp="${i}">✍️ Envoyer la dispense à signer</button>${m&&m.s==='disp'?fileBtn(m.j?'Remplacer le justificatif':'Ranger le justificatif',`data-mutj="${i}"`):''}</div>
+  <p class="note">Le salarié la signe dans son appli (code e-mail, date et heure sur le PDF), puis elle est rangée dans son dossier. Rappel 30 jours avant la fin d'une dispense. Les cas exacts dépendent de l'acte qui a mis en place votre mutuelle : à vérifier avec votre organisme.</p></div>`}
+function mutClick(b,ds){
+  if(ds.rhm!=null){const i=+ds.rhm;G.rhm=G.rhm===i?null:i;gsave();rG();return 1}
+  if(ds.mutadh!=null){const e=G.emp[+ds.mutadh];e.mut={s:'adh',at:fd(TODAY),f:e.mut&&e.mut.f||''};gsave();rG();toast(`${e.n} adhère à la mutuelle ✅`);return 1}
+  if(ds.mutdisp!=null){const e=G.emp[+ds.mutdisp];const k=G.mutk||'cdd12';const fin=mutFin(e,k,G.mutfin);if(mutM(k)[3]==='date'&&!fin){toast('Indiquez la date de fin de la dispense.');return 1}
+    const z=dz(e.n);z.sg=z.sg||[];const now=new Date();z.sg.push({ty:'dispense',at:now.toLocaleDateString('fr-FR'),atT:now.toLocaleDateString('fr-FR')+' à '+now.toTimeString().slice(0,5),txt:mutText(e,k,fin),f:'dispense-mutuelle-'+e.n+'.pdf'});
+    e.mut={s:'disp',k,fin,sg:z.sg.length-1,at:fd(TODAY),j:''};gsave();rG();toast(`Dispense envoyée à ${e.n} pour signature ✍️`);return 1}
+  return 0}
+function rhStat(e){const c=dz(e.n).contrat;const ct=!c?'<span class="tag r">📄 Contrat à faire</span>':!c.sig?'<span class="tag n">✍️ Contrat à signer</span>':!c.sigE?'<span class="tag n">🖊️ À contresigner</span>':'<span class="tag">Contrat signé</span>';
+  const dp=e.dpae?'<span class="tag">DPAE faite</span>':`<span class="tag r">📝 DPAE ${days(eDeb(e))<0?'en retard':'avant le '+fd(eDeb(e))}</span>`;
+  const z=dz(e.n);const nd=DOCS_C.filter(([k])=>z[k]).length;return `${ct} ${dp} <span class="tag ${nd<DOCS_C.length?'n':''}">Docs ${nd}/${DOCS_C.length}</span> ${mutTag(e)}`}
+function dpaeTxt(e){const s=G.soc||{};const d=eDeb(e);return [['Employeur',`${V(s.nom)} · SIREN ${V(s.siren)}`],['URSSAF',V(s.urssaf)],['Salarié',`${e.civ||''} ${e.n} ${e.nom||''}`.trim()],['Date et heure d\'embauche',`${fd(d)} à ${e.h0||'…'}`],['Contrat',e.t==='CDD'?`CDD jusqu'au ${fdS(e.fin)||'…'}`:'CDI'],['Emploi',e.poste||'…'],['Période d\'essai',essaiOf({t:e.t,deb:e.deb,fin:e.fin})],['Durée du travail',`${e.h||35} h par semaine`]]}
+function dpaeBox(e,i){const d=eDeb(e),j=days(d);const R=dpaeTxt(e);
+  return `<div class="dpae"><h3 style="margin:0 0 6px">📝 DPAE ${esc(deN(e.n))}</h3>
+  ${e.dpae?`<p style="margin:0 0 8px"><span class="tag">✓ Déclarée</span> <span class="sub">le ${esc(e.dpae.at)} · récépissé « ${esc(e.dpae.f)} » rangé dans le dossier de ${esc(e.n)}</span></p>`:`<p class="note" style="margin:0 0 8px"><b style="color:${j<=2?'var(--coral)':'inherit'}">${j<0?`En retard : ${esc(e.n)} a commencé le ${fd(d)}. Déclarez tout de suite.`:`À déclarer avant le ${fd(d)} à ${esc(e.h0||'…')} (le jour de l'embauche au plus tard, juste avant la prise de poste ; au plus tôt 8 jours avant).`}</b></p>`}
+  <div class="dpl">${R.map(([k,v])=>`<span>${k}</span><b>${esc(v)}</b>`).join('')}</div>
+  <p class="note">À compléter sur le site : n° de sécurité sociale, date et lieu de naissance (carte Vitale et pièce d'identité dans les documents du salarié).</p>
+  <div class="row" style="margin-top:8px"><button class="g sm" data-dpaecp="${i}">📋 Copier les infos</button><a class="p sm" style="display:grid;place-items:center;border-radius:12px;font-weight:600;min-height:40px;text-decoration:none;padding:0 12px" href="${DPAE_URL}" target="_blank" rel="noopener">Déclarer sur net-entreprises.fr ↗</a>${fileBtn(e.dpae?'Remplacer le récépissé':'Ranger le récépissé',`data-dpaer="${i}"`)}</div>
+  <p class="note">Gratuit, quelques minutes. <a href="${DPAE_AIDE}" target="_blank" rel="noopener">Aide officielle (service-public.fr)</a>. Plus tard, l'appli pourra l'envoyer elle-même (agrément de l'URSSAF nécessaire).</p></div>`}
+function rhCard(e){const i=G.emp.indexOf(e);const d=eDeb(e),fut=days(d)>0,op=G.rho===i;
+  return `<div class="emp"><button class="emph" data-rho="${i}"><span class="av">${esc((e.n||'?')[0])}</span><span><strong>${esc(e.n)}${e.nom?' '+esc(e.nom):''}</strong><br><span class="sub">${esc(e.poste||'')} · ${e.out?`sorti le ${fdS(e.out)}`:fut?`arrive le ${fd(d)} à ${esc(e.h0||'')}`:`${esc(e.t)} depuis le ${fd(d)}`}${e.t==='CDD'&&e.fin&&!e.out?` · fin ${fdS(e.fin)}`:''}</span><br>${e.out?'':rhStat(e)}</span><b>${op?'▴':'▾'}</b></button>
+  ${op?`<div class="empb"><div class="row"><button class="p sm" data-rhct="${i}">📄 Préparer le contrat</button><button class="${e.dpae?'g':'a'} sm" data-rhd="${i}">📝 DPAE</button><button class="${e.mut?'g':'a'} sm" data-rhm="${i}">🩺 Mutuelle</button><button class="g sm" data-gt="docs">📁 Documents</button>${e.tel?`<a class="g sm" style="display:grid;place-items:center;border-radius:12px;min-height:40px;text-decoration:none;padding:0 12px" href="tel:${esc(e.tel)}">📞 Appeler</a>`:''}</div>
+  ${G.rhd===i?dpaeBox(e,i):''}${G.rhm===i?mutBox(e,i):''}
+  ${e.out?'':`<div class="row" style="margin-top:10px;align-items:end"><label class="f">Date de sortie<input type="date" data-rhoutd="${i}" value="${isoL(TODAY)}"></label><button class="g sm" data-rhout="${i}">Enregistrer la sortie</button></div>`}</div>`:''}</div>`}
+function rhForm(){const f=G.rhNew||{};const cdd=f.t==='CDD';const inp=(k,l,ty='text',ph='')=>`<label class="f">${l}<input type="${ty}" data-rhn="${k}" value="${esc(f[k]||'')}" placeholder="${esc(ph)}"></label>`;
+  return `<div class="dpae" style="margin-bottom:12px"><div class="hd"><h3 style="margin:0">Nouvelle embauche</h3><span class="sp"></span><div class="chips"><button class="chip" data-rhnt="CDI" aria-pressed="${!cdd}">CDI</button><button class="chip" data-rhnt="CDD" aria-pressed="${cdd}">CDD</button></div></div>
+  <div class="row">${inp('n','Prénom')}${inp('nom','Nom')}<label class="f">Civilité<select data-rhn="civ"><option ${f.civ!=='Madame'?'selected':''}>Monsieur</option><option ${f.civ==='Madame'?'selected':''}>Madame</option></select></label>${inp('poste','Poste','text','chauffeur livreur')}${inp('deb','1er jour','date')}${inp('h0','Heure d\'arrivée','time')}${cdd?inp('fin','Dernier jour','date'):''}${inp('sal','Salaire brut mensuel (€)','text','ex. 2 041,36')}${inp('h','Heures par semaine','text','35')}${inp('tel','Téléphone','tel')}</div>
+  ${cdd?inp('motif','Motif précis du CDD','text','ex. accroissement temporaire de l\'activité (pic de fin d\'année)'):''}
+  <div class="row" style="margin-top:10px"><button class="p" data-rhsave="1">Enregistrer l'embauche</button><button class="g" data-rhnew="0">Annuler</button></div>
+  <p class="note">Ensuite l'appli prépare le contrat et la DPAE avec ces infos.</p></div>`}
+function vRH(){const act=G.emp.filter(e=>!e.out),out=G.emp.filter(e=>e.out);const L=G.rhf==='out'?out:act;
+  return `<div class="box"><div class="hd"><h2>Salariés</h2><span class="sp"></span><div class="chips"><button class="chip" data-rhf="act" aria-pressed="${G.rhf!=='out'}">Actifs ${act.length}</button><button class="chip" data-rhf="out" aria-pressed="${G.rhf==='out'}">Sortis ${out.length}</button></div></div>
+  ${G.rhNew?rhForm():`<button class="p" data-rhnew="1" style="width:100%;margin-bottom:10px">＋ Nouvelle embauche</button>`}
+  ${L.map(rhCard).join('')||'<p class="note">Personne pour le moment.</p>'}
+  ${socBox(false)}
+  <div class="row" style="margin-top:12px"><button class="g sm" data-rhreg="1">📒 Registre du personnel (Excel)</button></div>
+  <p class="note">Le registre unique du personnel est obligatoire : l'appli le tient à jour à chaque embauche et chaque sortie. Données personnelles réservées au gérant.</p></div>`}
+function rhClick(b,ds){if(mutClick(b,ds))return 1;
+  if(ds.rhf){G.rhf=ds.rhf;G.rho=null;gsave();rG();return 1}
+  if(ds.rhnew!=null){G.rhNew=ds.rhnew==='1'?{t:'CDI',civ:'Monsieur',poste:'chauffeur livreur',h:'35',h0:'07:30'}:null;gsave();rG();if(G.rhNew)setTimeout(()=>{const x=document.querySelector('[data-rhn="n"]');x&&x.focus()},0);return 1}
+  if(ds.rhnt){G.rhNew={...G.rhNew,t:ds.rhnt};gsave();rG();return 1}
+  if(ds.rhsave){const f=G.rhNew||{};const n=(f.n||'').trim();if(!n||!f.deb){toast('Il faut au moins le prénom et le 1er jour.');return 1}
+    if(G.emp.some(e=>e.n.toLowerCase()===n.toLowerCase()&&!e.out)){toast(`${n} existe déjà : ajoutez l'initiale du nom.`);return 1}
+    if(f.t==='CDD'&&!f.fin){toast('Pour un CDD, indiquez le dernier jour.');return 1}
+    const e={n,nom:(f.nom||'').trim(),civ:f.civ||'Monsieur',poste:f.poste||'chauffeur livreur',t:f.t||'CDI',deb:f.deb,h0:f.h0||'08:00',fin:f.t==='CDD'?f.fin:'',motif:f.motif||'',sal:f.sal||'',h:f.h||'35',tel:f.tel||'',dpae:null};
+    G.emp.push(e);if(!G.docs.some(([x])=>x===n))G.docs.push([n,[]]);G.rhNew=null;G.rhf='act';G.rho=G.emp.length-1;G.rhd=G.rho;gsave();rG();toast(`${n} ajouté·e ✅ Reste : contrat et DPAE.`);return 1}
+  if(ds.rho!=null){const i=+ds.rho;G.rho=G.rho===i?null:i;gsave();rG();return 1}
+  if(ds.rhd!=null){const i=+ds.rhd;G.rhd=G.rhd===i?null:i;gsave();rG();return 1}
+  if(ds.rhct!=null){const e=G.emp[+ds.rhct];G.ct=empCt(e);G.gtab='docs';gsave();rG();setTimeout(()=>{const x=$('ct-box');x&&x.scrollIntoView({block:'start'})},0);return 1}
+  if(ds.rhout!=null){const i=+ds.rhout,e=G.emp[i];const v=document.querySelector(`[data-rhoutd="${i}"]`)?.value||isoL(TODAY);e.out=v;G.rho=null;gsave();rG();toast(`Sortie de ${e.n} enregistrée (registre à jour).`);return 1}
+  if(ds.dpaecp!=null){const e=G.emp[+ds.dpaecp];const t=dpaeTxt(e).map(([k,v])=>`${k} : ${v}`).join('\n');(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast('Infos copiées 📋 Collez-les sur le site.'),()=>dlg('Infos de la DPAE','Copiez-les pour remplir le formulaire.',t,'Fermer',null));return 1}
+  if(ds.rhreg){const s=G.soc||{};const rows=[['Nom','Prénom','Civilité','Nationalité','Date de naissance','Emploi','Qualification','Type de contrat','Date d\'entrée','Date de sortie','DPAE'],...G.emp.map(e=>[e.nom||'',e.n,e.civ||'',e.nat||'',fdS(e.nais||''),e.poste||'',e.qualif||'',e.t,fdS(e.deb),fdS(e.out||''),e.dpae?'faite le '+e.dpae.at:'à faire'])];
+    dlFile(`registre-du-personnel${s.nom?'-'+s.nom.replace(/\W+/g,'-'):''}.csv`,rows.map(r=>r.map(x=>String(x).replace(/;/g,',')).join(';')).join('\n'),'text/csv','Registre du personnel');return 1}
+  return 0}
+const GV={rh:vRH,real:()=>{setTimeout(renderReal,0);return '<div id="realbox"><p class="note">Chargement…</p></div>'},equipe:vEquipe,msg:vMsg,aide:vAide,live:vLive,plan:vPlan,veh:vVeh,fact:vFact,mois:vMois,docs:vDocs};
+const TILE={real:['🏢','Ma société (en vrai)'],rh:['👥','Salariés'],marge:['💶','Marge et gazole'],live:['📍','En direct'],plan:['🗓️','Planning'],veh:['🚚','Véhicules'],fact:['🧾','Contrôle facture'],mois:['📊','Mon mois'],docs:['📁','Documents'],equipe:['🏆','Classement et primes'],msg:['💬','Messages'],aide:['⚖️','Juridique et paie']};
+function gTodo(){const t=[];try{(G.emp||[]).filter(e=>!e.out).forEach(e=>{if(!e.dpae){const d=eDeb(e),j=days(d);t.push(['rh',j<0?`DPAE de ${e.n} en retard (arrivé·e le ${fd(d)})`:`DPAE à faire pour ${e.n} avant le ${fd(d)} à ${e.h0||''}`,'📝',1])}if(!dz(e.n).contrat&&days(eDeb(e))>-30)t.push(['rh',`Contrat à préparer pour ${e.n}`,'📄',1]);if(!e.mut)t.push(['rh',`Mutuelle à régler pour ${e.n} (adhésion ou dispense)`,'🩺',1]);else if(e.mut.s==='disp'&&e.mut.fin&&days(new Date(e.mut.fin+'T12:00'))<=30)t.push(['rh',`Dispense de mutuelle de ${e.n} : fin le ${fdS(e.mut.fin)}, demander un nouveau justificatif`,'🩺',1])});const ex=G.docs.flatMap(([n,ds])=>ds.filter(x=>x[1]&&!/contrat/i.test(x[0])&&days(new Date(x[1]))<=30)).length;if(ex)t.push(['docs',`${ex} document${ex>1?'s':''} (permis, visite médicale) expire${ex>1?'nt':''} sous 30 jours`,'📅',ex]);const vx=(G.veh||[]).reduce((a,v)=>a+[v.ct,v.as].filter(x=>x&&days(new Date(x))<=30).length,0);if(vx)t.push(['veh',`${vx} échéance${vx>1?'s':''} véhicule (contrôle technique, assurance)`,'🚚',vx])}catch(_){}try{let us=0,ce=0,cdd=0;Object.keys(G.dd||{}).forEach(n=>sdList(n).forEach(([,d])=>{if(!d.sig)us++;else if(!d.sigE)ce++;if(d.t==='CDD'&&d.end){const j=(new Date(d.end)-TODAY)/864e5;if(j>=0&&j<=15)cdd++}}));if(us)t.push(['docs',`${us} document${us>1?'s':''} pas encore signé${us>1?'s':''} par le salarié`,'✍️',us]);if(ce)t.push(['docs',`${ce} document${ce>1?'s':''} à contresigner`,'🖊️',ce]);if(cdd)t.push(['docs',`${cdd} CDD se termine${cdd>1?'nt':''} dans moins de 15 jours`,'⏳',cdd])}catch(_){}const pn=S.pens.filter(p=>p.s==='todo').length;if(pn)t.push(['fact',`${pn} pénalité${pn>1?'s':''} à contester`,'🧾',pn]);
   const cg=(G.conges||[]).filter(c=>c.s==='att').length;if(cg)t.push(['plan',`${cg} demande${cg>1?'s':''} de congés`,'🌴',cg]);
   const ms=Object.values(G.msgs||{}).flat().filter(m=>m.f==='c'&&!m.read).length;if(ms)t.push(['msg',`${ms} message${ms>1?'s':''} de chauffeurs`,'💬',ms]);return t}
 function gBadge(k){return gTodo().filter(x=>x[0]===k).reduce((a,x)=>a+x[3],0)||''}
 function vHome(){const T=gTodo();const h=new Date().getHours();const hi=h<12?'Bonjour':h<18?'Bon après-midi':'Bonsoir';
-  return `<div class="hello"><div><b>${hi} 👋</b><span>${T.length?`${T.length} chose${T.length>1?'s':''} à regarder aujourd'hui`:'Tout est à jour, bravo 🎉'}</span></div><div class="mini"><button data-gt="marge"><b id="mk-m"></b>marge / mois</button><button data-gt="marge"><b id="mk-p"></b>tournées en perte</button><button data-gt="fact"><b id="mk-r"></b>à récupérer</button></div></div>
+  return `<div class="hello"><div><b>${hi} 👋</b><span>${new Date().toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'})} · ${T.length?`${T.length} chose${T.length>1?'s':''} à regarder aujourd'hui`:'Tout est à jour, bravo 🎉'}</span></div><div class="mini"><button data-gt="marge"><b id="mk-m"></b>marge / mois</button><button data-gt="marge"><b id="mk-p"></b>tournées en perte</button><button data-gt="fact"><b id="mk-r"></b>à récupérer</button></div></div>
   ${T.length?`<div class="todo">${T.map(([k,l,e])=>`<button data-gt="${k}"><span>${e}</span>${l}<b>›</b></button>`).join('')}</div>`:''}
   <div class="tiles"><button class="tile" data-off="1"><span class="em">💶</span>Nos offres</button>${GT.map(([k])=>{const [e,l]=TILE[k];const b=gBadge(k);return `<button class="tile" data-gt="${k}"><span class="em">${e}</span>${l}${b?`<i>${b}</i>`:''}</button>`}).join('')}</div>`}
 function syncMini(){['m','p','r'].forEach(k=>{const e=document.getElementById('mk-'+k);if(e)e.textContent=document.getElementById('k-'+k).textContent})}
 
 
 const sdGet=key=>{const [n,k]=key.split('|');const z=dz(n);return{n,doc:k==='contrat'?z.contrat:(z.sg||[])[+k.slice(1)]}};
-const sdTitle=d=>d.ty==='materiel'?'Remise de matériel':d.ty==='avenant'?'Avenant au contrat':'Contrat '+(d.t||'');
+const sdTitle=d=>d.ty==='dispense'?'Dispense de mutuelle':d.ty==='materiel'?'Remise de matériel':d.ty==='avenant'?'Avenant au contrat':'Contrat '+(d.t||'');
 const sdText=(d,n)=>d.txt||`${sdTitle(d)} de ${n}\nDocument « ${d.f||''} » déposé par le gérant le ${d.atT||d.at}.\n\n(Prototype : dans l'appli finale, le PDF complet s'affiche ici.)`;
 function sdList(n){const z=dz(n);const L=[];if(z.contrat)L.push([n+'|contrat',z.contrat]);(z.sg||[]).forEach((d,i)=>L.push([n+'|s'+i,d]));return L}
 function sigPad(key,emp){const {n,doc:c}=sdGet(key);if(!c)return;let o=document.getElementById('sigpad');if(!o){o=document.createElement('div');o.id='sigpad';o.className='sigov';document.body.appendChild(o)}
@@ -953,7 +1200,7 @@ function rG(){rCPlan();const home=G.gtab==='home';
   $('gtab').innerHTML=home?'':`<button class="chip" data-gt="home">← Accueil</button><span class="gt-t">${TILE[G.gtab][0]} ${TILE[G.gtab][1]}</span>`;
   document.querySelector('#gerant .lead').style.display=G.gtab==='marge'?'':'none';document.querySelector('#gerant .ex').style.display=G.gtab==='marge'?'':'none';
   $('gv-marge').hidden=G.gtab!=='marge';$('gv-marge').style.display=G.gtab==='marge'?'':'none';$('gx').innerHTML=home?vHome():G.gtab==='marge'?'':GV[G.gtab]();syncMini()}
-document.addEventListener('click',e=>{const b=e.target.closest('[data-onb],[data-punch],[data-cgask],[data-cg],[data-pv],[data-exp],[data-inv],[data-camrent],[data-payread],[data-nadd],[data-nedit],[data-nsave],[data-ncancel],[data-rp],[data-mto],[data-send],#ck-send,#fr-add,[data-cam],[data-gt],[data-pl],[data-pls],[data-pday],[data-vkm],[data-vent],#g-tick,#g-claim,[data-ics],[data-plsms],[data-cread],[data-csign],[data-csee],[data-sgread],[data-sgnew],[data-remind],[data-ctt],#ct-send,[data-aide]');if(!b)return;const ds=b.dataset;
+document.addEventListener('click',e=>{const b=e.target.closest('[data-onb],[data-punch],[data-cgask],[data-cg],[data-pv],[data-exp],[data-inv],[data-camrent],[data-payread],[data-nadd],[data-nedit],[data-nsave],[data-ncancel],[data-rp],[data-mto],[data-send],#ck-send,#fr-add,[data-cam],[data-gt],[data-pl],[data-pls],[data-pday],[data-vkm],[data-vent],#g-tick,#g-claim,[data-ics],[data-plsms],[data-cread],[data-csign],[data-csee],[data-sgread],[data-sgnew],[data-remind],[data-ctt],#ct-send,[data-aide],[data-rhf],[data-rhnew],[data-rhnt],[data-rhsave],[data-rho],[data-rhd],[data-rhct],[data-rhout],[data-dpaecp],[data-rhreg],[data-rhm],[data-mutadh],[data-mutdisp]');if(!b)return;const ds=b.dataset;if(rhClick(b,ds))return;
   if(ds.onb){const me=G.me||'Karim';G.onb[me]=[...new Set([...(G.onb[me]||[]),ds.onb])];gsave();rG();if(ds.onb.startsWith('video'))dlg('Tuto vidéo','Prototype : la vidéo de 1 minute se lance ici.',RULES.find(r=>r[0]===ds.onb)[1],'J\'ai compris',null);return}
   if(ds.punch){const me=G.me||'Karim';const t=new Date().toTimeString().slice(0,5);const H=G.hours[me]=G.hours[me]||[];const r=H.find(x=>x[0]===todayD());if(ds.punch==='in'&&!r)H.push([todayD(),t,null]);if(ds.punch==='out'&&r)r[2]=t;gsave();rG();return}
   if(ds.cgask){const du=$('cg-du').value,au=$('cg-au').value||du;if(!du)return;G.conges.push({d:G.me||'Karim',du,au,m:$('cg-m').value,s:'att'});gsave();rG();return}
@@ -976,8 +1223,8 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-onb],[data
   if(b.id==='fr-add'){const e2=+$('fr-e').value;if(!e2)return;G.frais.push({d:G.me||'Karim',ty:$('fr-t').value,e:e2,at:now()});gsave();rG();return}
   if(ds.cam){const c=S.cams[+ds.cam];c.res=1;save();rMarket();dlg('Réserver ce camion',`Message prêt pour ${c.by} (prototype : rien n'est envoyé).`,`Bonjour, votre ${c.t} à ${c.where} (${c.when}) m'intéresse${c.o==='loc'?' en location':c.o==='drv'?' avec chauffeur':''}. Est-il toujours disponible ?\n\nALD Livraison`,'Envoyer',null);return}
   if(ds.aide){const L={paie:'Fiches de paie',contrat:'Contrats et droit du travail',litige:'Litige avec un donneur d\'ordre',compta:'Comptabilité et fiscalité'}[ds.aide];dlg('Être rappelé : '+L,'Décrivez votre besoin en quelques mots. Prototype : rien n\'est envoyé.',`Bonjour,\n\nJe suis gérant d'une société de livraison (${S.tours.length} tournées). J'ai besoin d'aide pour : \n\nCréneau préféré pour être rappelé : \n\nMerci.`,'Envoyer la demande',()=>{G.aide=G.aide||[];G.aide.unshift({l:L,at:new Date().toLocaleDateString('fr-FR')});gsave();rG()});return}
-  if(ds.ctt){G.ct={...(G.ct||{}),t:ds.ctt,essai:ds.ctt==='CDD'?'2 semaines':'2 mois'};gsave();rG();return}
-  if(b.id==='ct-send'){const f={...CT0,...(G.ct||{})};const n=(f.nom||'Karim').trim();const z=dz(n);if(!G.docs.some(([x])=>x===n))G.docs.push([n,[]]);z.contrat={t:f.t,f:`contrat-${f.t}-${n}.pdf`,txt:$('ct-txt').value,at:new Date().toLocaleDateString('fr-FR'),atT:new Date().toLocaleDateString('fr-FR')+' à '+new Date().toTimeString().slice(0,5),end:null,seen:null};gsave();rG();dlg('Contrat déposé',`${n} le voit tout de suite dans son espace, rubrique « Mes documents ». Vous verrez quand il l'aura ouvert.`,$('ct-txt').value,'Fermer',null);return}
+  if(ds.ctt){G.ct={...ctF(),t:ds.ctt,essai:''};gsave();rG();return}
+  if(b.id==='ct-send'){const f=ctF();const n=(f.key||f.nom||'').trim();if(!n){toast('Choisissez le salarié.');return}const em=(G.emp||[]).find(x=>x.n===n);if(em){['nat','nais','qualif'].forEach(k=>{if(f[k])em[k]=f[k]})}const z=dz(n);if(!G.docs.some(([x])=>x===n))G.docs.push([n,[]]);z.contrat={t:f.t,f:`contrat-${f.t}-${n}.pdf`,txt:$('ct-txt').value,at:new Date().toLocaleDateString('fr-FR'),atT:new Date().toLocaleDateString('fr-FR')+' à '+new Date().toTimeString().slice(0,5),end:f.t==='CDD'&&/^\d{4}-/.test(f.fin||'')?f.fin:null,seen:null};gsave();rG();dlg('Contrat déposé',`${n} le voit tout de suite dans son espace, rubrique « Mes documents ». Vous verrez quand il l'aura ouvert.`,$('ct-txt').value,'Fermer',null);return}
 
   if(ds.csign){sigPad(ds.csign);return}
   if(ds.csee){sdView(ds.csee);return}
@@ -1017,8 +1264,14 @@ Le détail des scans (date, heure, numéro de colis) est joint. Merci de régula
 Cordialement,
 ALD Livraison`,'Copier',null);return}
   gsave();rG()});
-document.addEventListener('input',e=>{const t=e.target;if(t.dataset&&t.dataset.nf){G.nd=G.nd||{};G.nd[t.dataset.nf]=t.value;return}if(t.id==='n-q'){G.nq=t.value;rCNotes();const n=$('n-q');n.focus();n.setSelectionRange(t.value.length,t.value.length);return}if(t.id==='pr-s'||t.id==='pr-m'){G.prime={seuil:+$('pr-s').value||0,montant:+$('pr-m').value||0};gsave();const id=t.id,pos=t.value;rG();const n=$(id);if(n){n.focus()}return}if(t.dataset&&t.dataset.ctf){G.ct={...(G.ct||{}),[t.dataset.ctf]:t.value};gsave();const f={...CT0,...G.ct};const x=$('ct-txt');if(x)x.value=ctText(f);const btn=$('ct-send');if(btn)btn.textContent=`Déposer dans l'appli de ${f.nom}`}});
+document.addEventListener('input',e=>{const t=e.target;if(t.dataset&&t.dataset.nf){G.nd=G.nd||{};G.nd[t.dataset.nf]=t.value;return}if(t.id==='n-q'){G.nq=t.value;rCNotes();const n=$('n-q');n.focus();n.setSelectionRange(t.value.length,t.value.length);return}if(t.id==='pr-s'||t.id==='pr-m'){G.prime={seuil:+$('pr-s').value||0,montant:+$('pr-m').value||0};gsave();const id=t.id,pos=t.value;rG();const n=$(id);if(n){n.focus()}return}if(t.dataset&&t.dataset.rhn){G.rhNew={...(G.rhNew||{}),[t.dataset.rhn]:t.value};gsave();return}if(t.dataset&&t.dataset.socf){G.soc={...SOC0,...(G.soc||{}),[t.dataset.socf]:t.value};gsave();const x=$('ct-txt');if(x)x.value=ctText(ctF());return}if(t.dataset&&t.dataset.ctf){G.ct={...ctF(),[t.dataset.ctf]:t.value};gsave();const f=ctF();const x=$('ct-txt');if(x)x.value=ctText(f);const btn=$('ct-send');if(btn)btn.textContent=`Déposer dans l'appli de ${f.key||f.nom} pour signature`}});
 document.addEventListener('change',e=>{const t=e.target;
+if(t.dataset&&t.dataset.mutk){G.mutk=t.value;gsave();rG();return}
+if(t.dataset&&t.dataset.mutfin!=null){G.mutfin=t.value;gsave();return}
+if(t.dataset&&t.dataset.mutf!=null&&t.files[0]){const em=G.emp[+t.dataset.mutf];em.mut={s:'adh',at:(em.mut&&em.mut.s==='adh'&&em.mut.at)||fd(TODAY),f:t.files[0].name};dz(em.n).mutuelle={f:t.files[0].name,at:fd(TODAY)};gsave();rG();toast(`Attestation rangée dans le dossier de ${em.n} ✅`);return}
+if(t.dataset&&t.dataset.mutj!=null&&t.files[0]){const em=G.emp[+t.dataset.mutj];em.mut.j=t.files[0].name;gsave();rG();toast('Justificatif rangé ✅');return}
+if(t.dataset&&t.dataset.ctemp){const em=G.emp.find(x=>x.n===t.value);if(em){G.ct=empCt(em);gsave();rG()}return}
+if(t.dataset&&t.dataset.dpaer!=null&&t.files[0]){const em=G.emp[+t.dataset.dpaer];const r={at:new Date().toLocaleDateString('fr-FR')+' à '+new Date().toTimeString().slice(0,5),f:t.files[0].name};em.dpae=r;dz(em.n).dpae=r;gsave();rG();toast(`Récépissé rangé dans le dossier de ${em.n} ✅`);return}
 if(t.id==='pm'){G.pm=t.value;gsave();rG();return}
 if(t.dataset&&t.dataset.pay&&t.files[0]){const M=G.pm||curM();(G.pay[t.dataset.pay]=G.pay[t.dataset.pay]||{})[M]={at:new Date().toLocaleDateString('fr-FR',{day:'2-digit',month:'2-digit'}),seen:0};gsave();rG();return}
 if(t.id==='pay-all'&&t.files.length){const M=G.pm||curM();let n=0,miss=[];[...t.files].forEach(f=>{const who=G.docs.map(([x])=>x).find(x=>f.name.toLowerCase().includes(x.toLowerCase()));if(who){(G.pay[who]=G.pay[who]||{})[M]={at:new Date().toLocaleDateString('fr-FR',{day:'2-digit',month:'2-digit'}),seen:0};n++}else miss.push(f.name)});gsave();rG();dlg('Fiches déposées',`${n} fiche${n>1?'s':''} envoyée${n>1?'s':''} aux salariés.`,miss.length?`Pas de salarié trouvé pour : ${miss.join(', ')}. Renommez le fichier avec le prénom, ou déposez-le à la main.`:'Toutes les fiches ont trouvé leur salarié.','OK',null);return}
