@@ -835,6 +835,7 @@ const numFR=s=>parseFloat(String(s||'').replace(/\s/g,'').replace(',','.'))||0;
 function cddEssai(a,b){if(!/^\d{4}-/.test(a||'')||!/^\d{4}-/.test(b||''))return '';const j=(new Date(b)-new Date(a))/864e5+1;if(j<=0)return '';const w=Math.ceil(j/7);const n=j<=184?Math.min(w,14):Math.min(w,30);return n>=30?'1 mois':`${n} jour${n>1?'s':''}`}
 const essaiOf=f=>f.essai||(f.t==='CDD'?(cddEssai(f.deb,f.fin)||'…………'):'2 mois renouvelable 1 fois');
 function ctText(f){const cdd=f.t==='CDD',s=G.soc||{};const h=numFR(f.h)||35,mh=(h*52/12),sal=numFR(f.sal);const tx=sal?(sal/mh).toFixed(4).replace('.',','):'…………';
+let an=0;const A=()=>++an;const ob=V(s.obj||'95'),rt=V(s.ret||'5'),pe=V(s.primeE||'0,30'),ps=V(s.primeS||'110');
 const mhT=h===35?'151,67':mh.toFixed(2).replace('.',',');
 return `CONTRAT DE TRAVAIL À DURÉE ${cdd?'DÉTERMINÉE':'INDÉTERMINÉE'}
 
@@ -852,7 +853,7 @@ Ensemble dénommés « les Parties ».
 
 Il a été convenu et arrêté ce qui suit :
 
-Article 1 - Embauche
+Article ${A()} - Embauche
 L'Employeur engage le Salarié dans le cadre d'un contrat à durée ${cdd?'déterminée':'indéterminée'} (ci-après dénommé « le Contrat »), à compter du ${V(fdS(f.deb))}.${cdd?` Il est conclu pour une durée déterminée jusqu'au ${V(fdS(f.fin))} inclus.
 Le Contrat est conclu pour le motif suivant : ${V(f.motif)}.`:''}
 Le Salarié déclare n'être lié à aucune autre entreprise, que ce soit au titre d'une obligation d'exclusivité ou du respect d'une clause de non-concurrence, et ne plus avoir d'engagement vis-à-vis de son précédent employeur. Toute fausse déclaration à ce sujet peut entraîner la rupture du Contrat.
@@ -860,7 +861,7 @@ Le Salarié bénéficie des dispositions de la convention collective applicable 
 La déclaration préalable à l'embauche du Salarié est effectuée auprès de l'URSSAF ${V(s.urssaf)}, avant sa prise de poste.
 Le Salarié remet à l'Employeur les renseignements nécessaires à son embauche. En cas de modification ultérieure de sa situation personnelle (état civil, adresse, situation de famille), il en informe immédiatement l'Entreprise.
 
-Article 2 - Période d'essai
+Article ${A()} - Période d'essai
 Le Contrat ne deviendra définitif qu'au terme d'une période d'essai de ${essaiOf(f)}${cdd?'':', le renouvellement étant notifié au Salarié par courrier remis contre signature, au moins 15 jours avant le terme de la période initiale'}.
 La période d'essai correspond à une période de travail effectif. En cas de suspension du Contrat, la période d'essai est prolongée du temps de la suspension.
 Pendant la période d'essai, chacune des Parties peut rompre le Contrat sans indemnité, en respectant un délai de prévenance fixé par les textes applicables.
@@ -873,51 +874,59 @@ Rupture à l'initiative du Salarié :
 – 24 heures en deçà de 8 jours de présence ;
 – 48 heures pour une présence d'au moins 8 jours.
 
-Article 3 - Fonctions
+Article ${A()} - Fonctions
 Le Salarié exerce la fonction suivante : ${V(f.poste)}, ${V(f.qualif)}.
 ${cdd?'Il exerce les missions décrites dans sa fiche de poste annexée au Contrat. ':''}Il accomplit ses fonctions avec diligence et sérieux.
 Les fonctions du Salarié sont évolutives en fonction des besoins et contraintes des activités de l'Entreprise. Ses missions comprennent donc toutes les tâches qui sont, directement ou indirectement, associées à son poste.
 
-Article 4 - Durée du travail
-Le Salarié effectue son travail ${h>=35?'à temps plein':'à temps partiel'}, soit ${String(h).replace('.',',')} heures par semaine, mensualisées à ${mhT} heures.
-L'horaire de travail du Salarié est réparti du lundi au samedi selon le planning communiqué, avec un repos hebdomadaire d'au moins 35 heures consécutives.
-Le Salarié peut être amené à effectuer des heures supplémentaires sur seule demande expresse et préalable de l'Employeur.
+Article ${A()} - Objectifs de livraison et retours
+L'Employeur fixe au Salarié un objectif de ${ob} colis livrés par jour travaillé, apprécié en moyenne sur le mois civil, hors journées présentant des circonstances exceptionnelles (volume chargé inférieur, panne, intempéries, retard du dépôt). Cet objectif, réaliste au regard des tournées confiées, pourra être révisé par l'Employeur. Le non-respect durable et imputable au Salarié de cet objectif pourra être pris en compte dans l'appréciation de ses compétences professionnelles.
+Le taux de colis retournés au dépôt ne doit pas dépasser ${rt} % des colis pris en charge, apprécié sur la semaine, hors retours non imputables au Salarié (destinataire absent avisé, adresse erronée, refus du destinataire, colis endommagé). Toute déclaration de passage non effectué pourra constituer une faute.
 
-Article 5 - Rémunération
+Article ${A()} - Durée du travail
+Le Salarié effectue son travail ${h>=35?'à temps plein':'à temps partiel'}, soit ${String(h).replace('.',',')} heures par semaine, mensualisées à ${mhT} heures.
+La durée hebdomadaire de travail est répartie sur 5 jours, du lundi au samedi, selon le planning établi par l'Employeur (notamment du mardi au samedi ou du lundi au vendredi), communiqué au moins 7 jours à l'avance, sauf urgence liée à l'activité (délai de 48 heures). En période de forte activité, le Salarié pourra être amené à travailler 6 jours, du lundi au samedi, dans le respect du repos hebdomadaire de 35 heures consécutives. Les heures accomplies au-delà de 35 heures seront rémunérées en heures supplémentaires majorées.
+Le Salarié ne peut effectuer d'heures supplémentaires que sur demande expresse et préalable de l'Employeur. En cas de dépassement prévisible de l'horaire de fin de tournée, le Salarié doit en informer l'Employeur avant de le dépasser, afin d'obtenir son accord.
+
+Article ${A()} - Rémunération
 En contrepartie de ses fonctions et pour la durée du travail fixée, le Salarié perçoit une rémunération chaque mois échu en 12 mensualités de ${V(f.sal)} euros bruts de base chacune.
 La rémunération correspond à ${tx} euros bruts de base par heure de travail, hors majoration.
 En cas d'heures supplémentaires, la majoration sera de :
 • 25 % pour les 8 premières heures (de la 36e à la 43e heure par semaine) ;
-• 50 % pour les heures suivantes (à partir de la 44e heure par semaine).
+• 50 % pour les heures suivantes (à partir de la 44e heure par semaine).${f.prime?`
+Le Salarié perçoit en outre une prime de productivité de ${pe} € brut par colis livré au-delà de ${ps} colis par jour, en moyenne sur le mois.`:''}
 
-Article 6 - Lieu de travail
+Article ${A()} - Lieu de travail
 Le Salarié exerce ses fonctions en itinérance, majoritairement chez les clients et prestataires de l'Entreprise.
 Il est rattaché administrativement aux locaux de l'Entreprise situés à l'adresse du siège social : ${V(s.adr)}.
 Il effectue tous les déplacements professionnels nécessaires à l'accomplissement de sa mission. Il pourra être joint aux heures habituelles de travail chaque fois que les besoins de l'Entreprise le justifient.
 
-Article 7 - Frais professionnels
+Article ${A()} - Frais professionnels
 Le Salarié bénéficie du remboursement des frais professionnels qu'il pourrait engager dans le cadre de son activité professionnelle. L'Entreprise fixe les règles internes de remboursement des frais professionnels.
 
-Article 8 - Absences
+Article ${A()} - Absences
 En cas d'absence prévisible, le Salarié demande l'accord préalable de l'Employeur.
 En cas d'absence imprévisible, le Salarié doit prévenir ou faire prévenir immédiatement l'Employeur et fournir un certificat médical justifiant son absence dans les 48 heures.
 En cas de prolongation d'arrêt de travail, le Salarié transmet dans les mêmes délais le certificat médical justifiant cette prolongation.
 
-Article 9 - Congés payés
+Article ${A()} - Congés payés
 Le Salarié a droit aux congés payés dont la durée est fixée selon les articles L.3141-3 et suivants du Code du travail.
 L'Employeur fixe les dates des congés en tenant compte des nécessités de service et des souhaits du Salarié.
 
-Article 10 - Outils et documents professionnels
+Article ${A()} - Outils et documents professionnels
 Tous les outils professionnels mis à la disposition du Salarié pour l'exercice de ses fonctions, ainsi que tous documents, sous quelque forme ou sur quelque support que ce soit, en rapport avec les activités de l'Entreprise et que le Salarié serait amené à détenir, ainsi que toute copie ou reproduction, restent la propriété de celle-ci et doivent lui être restitués sur simple demande et impérativement en cas de cessation des fonctions.
 Le Salarié ne peut utiliser les outils mis à sa disposition dans un cadre extra-professionnel ou personnel, sauf accord préalable de l'Employeur.
 Tout manquement à cette obligation constitue une faute pouvant entraîner une sanction disciplinaire allant jusqu'à la rupture du Contrat.
 En cas de vol ou de perte, le Salarié s'engage à procéder dans les meilleurs délais à une déclaration auprès des services de police et de l'Employeur.
 
-Article 11 - Obligation d'exclusivité
+Article ${A()} - Matériel confié (clés et badges Vigik, PDA, carte carburant)
+Le matériel confié (clés et badges Vigik, terminal PDA, carte carburant, clés du véhicule) fait l'objet d'une fiche de remise signée. Le Salarié en assure la garde, le restitue chaque soir ou sur demande, et signale immédiatement toute perte, casse ou vol à l'Employeur. La carte carburant est strictement réservée au véhicule de service : tout usage personnel est interdit et pourra être sanctionné, jusqu'au licenciement pour faute grave. Toute perte ou dégradation résultant d'une négligence peut donner lieu à une sanction disciplinaire.
+
+Article ${A()} - Obligation d'exclusivité
 Durant toute la durée de son Contrat, le Salarié s'engage à demander une autorisation expresse préalable à l'Entreprise pour l'exercice de toute autre activité professionnelle, salariée ou non salariée, directement ou par personne physique ou morale interposée.
 Tout manquement à cette obligation constitue une faute pouvant entraîner une sanction disciplinaire allant jusqu'à la rupture du Contrat.
 
-Article 12 - Obligation de confidentialité
+Article ${A()} - Obligation de confidentialité
 Au cours de l'exécution du Contrat et après sa cessation pendant une durée de 15 ans, le Salarié sera tenu à une discrétion absolue sur tous les faits, documents, données ou renseignements dont il pourrait prendre connaissance en raison de ses fonctions au sein de l'Entreprise et qui concernent tant son fonctionnement que son savoir-faire et ses projets.
 Le Salarié s'engage à prendre toutes précautions afin de protéger la confidentialité des informations auxquelles il a accès. Il s'engage en particulier à :
 • ne pas utiliser les données auxquelles il peut accéder à des fins autres que celles prévues par ses fonctions ;
@@ -931,8 +940,8 @@ Le Salarié s'engage à respecter les procédures internes relatives à la prote
 Cette obligation de confidentialité s'applique à l'égard des tiers comme à l'égard des salariés de l'Entreprise. Elle est maintenue sans limitation de durée après la cessation des fonctions pour tout ce qui concerne l'utilisation et la communication de données à caractère personnel.
 Tout manquement à cette obligation constitue une faute pouvant entraîner une sanction pénale ainsi qu'une sanction disciplinaire allant jusqu'à la rupture du Contrat.
 
-Article 13 - Véhicule mis à disposition
-Compte tenu de la nature des fonctions du Salarié, l'Entreprise met à sa disposition un véhicule, destiné à un usage exclusivement professionnel.
+Article ${A()} - Véhicule de service
+L'Entreprise met à disposition du Salarié un véhicule de service, à usage exclusivement professionnel. Tout usage en dehors du temps de travail, notamment le week-end, est interdit sauf autorisation écrite de l'Employeur. Le Salarié signale sans délai toute anomalie ou tout accident et fait établir les constats nécessaires.
 Le Salarié doit assurer une utilisation conforme du véhicule et notamment :
 • être en possession des documents administratifs et de contrôle du véhicule ;
 • s'assurer en permanence du parfait état de marche du véhicule et veiller à la réalisation des opérations prévues au carnet d'entretien ;
@@ -943,28 +952,28 @@ Les frais de carburant, d'entretien et d'assurance sont pris en charge conformé
 Le Salarié tient un décompte des trajets parcourus à titre professionnel et fait parvenir à l'Entreprise les justificatifs des déplacements effectués.
 Le Salarié restituera le véhicule lors de la rupture de son Contrat ou à tout moment en cours de Contrat sur simple demande de l'Employeur (notamment en cas d'absence prolongée). En cas de dispense de préavis, il le restituera à la date de son départ effectif.
 
-Article 14 - Permis de conduire
+Article ${A()} - Permis de conduire
 Le Salarié déclare expressément qu'à la date de conclusion du Contrat, il est titulaire d'un permis de conduire valide lui permettant d'exécuter ses fonctions, et qu'il ne se trouve pas en instance de décision administrative ou judiciaire pouvant entraîner une suspension de son permis.
 Il s'engage expressément, dans l'hypothèse où il ferait l'objet d'une mesure de suspension ou de retrait du permis de conduire, à en informer sans délai l'Entreprise, afin que soit étudiée toute solution alternative.
 Les Parties déclarent expressément que la possession par le Salarié d'un permis de conduire valide constitue un élément substantiel et déterminant du Contrat.
 Ainsi, toute mesure, définitive ou temporaire, ayant pour effet de priver le Salarié de l'usage de son permis de conduire place automatiquement l'intéressé hors du lien de subordination qui le lie à l'Entreprise dans le cadre des fonctions fixées ci-dessus.
 En aucun cas, la responsabilité civile et/ou pénale de l'Employeur ne pourra être engagée en cas de manquement du Salarié aux obligations mises à sa charge ci-dessus et acceptées expressément par celui-ci.
 
-Article 15 - Mutuelle santé, prévoyance et retraite complémentaire
+Article ${A()} - Mutuelle santé, prévoyance et retraite complémentaire
 Conformément à l'accord de branche applicable à la Convention Collective (IDCC 16), l'Entreprise s'engage à mettre en place une mutuelle santé collective obligatoire destinée à couvrir l'ensemble des salariés, y compris ceux en contrat à durée déterminée.
 En attendant la mise en place effective de cette mutuelle, le Salarié est informé qu'il doit maintenir sa couverture santé individuelle. Dès sa mise en place, il sera invité à y adhérer selon les modalités prévues par l'accord de branche, avec une participation financière de l'Employeur conforme à la réglementation en vigueur.
 Caisse de retraite complémentaire : ${V(s.retraite)}. Organisme de prévoyance : ${V(s.prev)}.
 
-Article 16 - Conditions d'exécution du Contrat
+Article ${A()} - Conditions d'exécution du Contrat
 Le Salarié consacre tous ses soins à l'exercice de son activité professionnelle et observe toutes les instructions et consignes particulières qui lui sont données à titre individuel et collectif.
 Le Salarié est tenu d'une obligation générale de loyauté envers l'Entreprise. Il s'engage, préalablement à toute démarche contentieuse, à prévenir l'Entreprise des griefs qu'il entend formuler et à tenter de trouver une solution conciliant les intérêts légitimes des Parties.
 De même, il lui est strictement interdit de commettre tout acte de concurrence déloyale à l'encontre de l'Entreprise, pendant ou après la rupture de son Contrat, ce qui comprend les actes de confusion, d'appropriation d'informations confidentielles ou de fichiers stratégiques, de dénigrement, de détournement de clientèle ou de débauchage de salarié.
 
-Article 17 - Développement des compétences
+Article ${A()} - Développement des compétences
 L'Entreprise veille à l'adaptation du Salarié à sa fonction en application de l'article L6321-1 du Code du travail. Elle peut proposer des formations visant à développer ses compétences, auxquelles le Salarié devra assister.
 Le Salarié bénéficie tous les deux ans d'un entretien consacré à ses perspectives d'évolution professionnelle, notamment en termes de qualification et d'emploi.
 
-Article 18 - Traitement et protection des données personnelles
+Article ${A()} - Traitement et protection des données personnelles
 L'Entreprise collecte certaines données personnelles du Salarié, qui font l'objet d'un traitement adapté par le responsable de traitement désigné par l'Entreprise.
 Cette collecte a notamment pour finalités :
 • la gestion administrative du Salarié (versement du salaire, courriers, déclarations auprès de l'URSSAF, des organismes de mutuelle, de prévoyance et de retraite, déclarations d'accidents du travail, suivi des visites médicales, élections du CSE, etc.) ;
@@ -980,16 +989,16 @@ L'accès aux données personnelles est strictement limité aux personnes habilit
 Les destinataires des données sont situés au sein de l'Union européenne. Si des données devaient être transférées hors de l'Union européenne, l'Entreprise mettrait en œuvre les garanties appropriées.
 Le Salarié bénéficie d'un droit d'accès, de rectification, de portabilité et d'effacement de ses données, ainsi que de limitation du traitement. Il peut également, pour des motifs légitimes, s'opposer au traitement des données le concernant. Pour exercer ces droits, il adresse sa demande par e-mail à l'Employeur. Il peut introduire une réclamation auprès de la CNIL.
 
-Article 19 - Acceptation des lettres recommandées électroniques
+Article ${A()} - Acceptation des lettres recommandées électroniques
 Le Salarié accepte l'envoi par voie électronique des courriers recommandés de l'Entreprise relatifs à son Contrat.
 Le Salarié transmet sur première demande de l'Employeur son adresse électronique personnelle à laquelle ces courriers pourront être envoyés. En cas de changement ultérieur de cette adresse, il en informe l'Employeur.
 
-${cdd?`Article 20 - Fin de contrat
+${cdd?`Article ${A()} - Fin de contrat
 Au terme du Contrat, le Salarié percevra une indemnité de fin de contrat aux conditions et taux fixés par le Code du travail, égale à 10 % de la rémunération totale brute perçue.
 Cette indemnité ne sera pas versée dans les cas suivants :
 • si les relations contractuelles se poursuivent par un contrat à durée indéterminée ;
 • en cas de refus du Salarié d'accepter la conclusion d'un contrat à durée indéterminée pour occuper le même emploi ou un emploi similaire, assorti d'une rémunération au moins équivalente ;
-• en cas de rupture anticipée à l'initiative du Salarié, pour faute grave ou en cas de force majeure.`:`Article 20 - Rupture du contrat
+• en cas de rupture anticipée à l'initiative du Salarié, pour faute grave ou en cas de force majeure.`:`Article ${A()} - Rupture du contrat
 Le Contrat prendra fin par la volonté de l'une ou l'autre des Parties, dans les conditions prévues par les articles L1231-1 et suivants du Code du travail.
 En cas de démission ou de licenciement, sauf faute grave ou lourde ou force majeure, les Parties respecteront un préavis d'une durée fixée conformément aux dispositions légales et/ou conventionnelles. L'Entreprise se réserve le droit de dispenser, totalement ou partiellement, le Salarié d'exécuter son préavis, en contrepartie du versement d'une indemnité compensatrice de préavis.`}
 
@@ -1001,7 +1010,7 @@ const CT0={t:'CDI',civ:'Monsieur',nom:'',sadr:'',nat:'',nais:'',nlieu:'',nir:'',
 const SOC0={nom:'',forme:'SAS',capital:'',rcs:'',siren:'',adr:'',rep:'',qual:'Président',urssaf:'',retraite:'',prev:''};
 const empCt=e=>({key:e.n,nom:`${e.n}${e.nom?' '+e.nom:''}`,civ:e.civ||'Monsieur',t:e.t,poste:e.poste||'chauffeur livreur',deb:e.deb||'',fin:e.fin||'',motif:e.motif||CT0.motif,sal:e.sal||'',h:e.h||'35'});
 const ctF=()=>{const e=(G.emp||[]).find(x=>!x.out);return {...CT0,...(e?empCt(e):{}),...(G.ct||{})}};
-function socBox(open){const s={...SOC0,...(G.soc||{})};const L=[['nom','Nom de la société'],['forme','Forme (SAS, SARL…)'],['capital','Capital (€)'],['rcs','Ville du RCS'],['siren','SIREN'],['adr','Adresse du siège'],['rep','Représentée par'],['qual','En qualité de'],['urssaf','URSSAF de rattachement'],['retraite','Caisse de retraite complémentaire'],['prev','Organisme de prévoyance']];
+function socBox(open){const s={...SOC0,...(G.soc||{})};const L=[['nom','Nom de la société'],['forme','Forme (SAS, SARL…)'],['capital','Capital (€)'],['rcs','Ville du RCS'],['siren','SIREN'],['adr','Adresse du siège'],['rep','Représentée par'],['qual','En qualité de'],['urssaf','URSSAF de rattachement'],['obj','Objectif colis / jour (95)'],['ret','Retours max en % (5)'],['primeE','Prime € brut / colis (0,30)'],['primeS','Prime au-delà de N colis / jour (110)'],['retraite','Caisse de retraite complémentaire'],['prev','Organisme de prévoyance']];
   return `<details class="socb" ${open?'open':''}><summary>🏢 Infos de ma société (contrats et DPAE)${s.nom?` · ${esc(s.nom)}`:' · <b style="color:var(--coral)">à remplir</b>'}</summary><div class="row" style="margin-top:8px">${L.map(([k,l])=>`<label class="f">${l}<input data-socf="${k}" value="${esc(s[k]||'')}"></label>`).join('')}</div><p class="note">Remplies une fois, elles servent pour tous les contrats et toutes les DPAE.</p></details>`}
 function ctBox(){const f=ctF();const cdd=f.t==='CDD';const E=(G.emp||[]).filter(e=>!e.out);
   const inp=(k,l,ph='',ty='text')=>`<label class="f">${l}<input type="${ty}" data-ctf="${k}" value="${esc(f[k]||'')}" placeholder="${esc(ph)}"></label>`;
@@ -1010,6 +1019,7 @@ function ctBox(){const f=ctF();const cdd=f.t==='CDD';const E=(G.emp||[]).filter(
   <label class="f">Salarié<select data-ctemp="1">${E.map(e=>`<option value="${esc(e.n)}" ${f.key===e.n?'selected':''}>${esc(e.n)}${e.nom?' '+esc(e.nom):''}</option>`).join('')}</select></label>
   ${socBox(!(G.soc&&G.soc.nom))}
   <div class="row" style="margin-top:8px">${inp('civ','Civilité','Monsieur / Madame')}${inp('nom','Prénom et nom')}${inp('sadr','Adresse du salarié')}${inp('nat','Nationalité')}${inp('nais','Né(e) le','','date')}${inp('nlieu','À (lieu de naissance)')}${inp('nir','N° de sécurité sociale')}${inp('poste','Poste')}${inp('qualif','Statut et classification','ex. statut …, groupe …, coefficient …')}${inp('deb','Date de début','','date')}${cdd?inp('fin','Date de fin','','date'):''}${inp('sal','Salaire brut mensuel (€)','ex. 2 041,36')}${inp('h','Heures par semaine')}${inp('essai','Période d\'essai',cdd?(sug||'calculée avec les dates'):'2 mois renouvelable 1 fois')}${inp('lieu','Fait à')}</div>
+  <label style="display:flex;gap:8px;align-items:center;margin-top:10px"><input type="checkbox" data-ctck="prime" style="width:auto;min-height:0" ${f.prime?'checked':''}> Inclure la prime de productivité (${esc((G.soc&&G.soc.primeE)||'0,30')} € par colis au-delà de ${esc((G.soc&&G.soc.primeS)||'110')} / jour)</label>
   ${cdd?`<label class="f" style="margin-top:10px">Motif précis du CDD (obligatoire)<input data-ctf="motif" value="${esc(f.motif)}"></label>${sug?`<p class="note">Pour ce CDD, période d'essai maximum : <b>${sug}</b> (1 jour par semaine de contrat). L'appli la met toute seule si vous laissez la case vide.</p>`:''}`:''}
   <label class="f" style="margin-top:10px">Aperçu (modifiable)<textarea id="ct-txt" style="min-height:260px;font-size:13px">${esc(ctText(f))}</textarea></label>
   <button class="p" id="ct-send" style="margin-top:10px;width:100%">Déposer dans l'appli de ${esc(f.key||f.nom||'…')} pour signature</button>
@@ -1385,6 +1395,7 @@ ALD Livraison`,'Copier',null);return}
 document.addEventListener('input',e=>{const t=e.target;if(t.dataset&&t.dataset.nf){G.nd=G.nd||{};G.nd[t.dataset.nf]=t.value;return}if(t.id==='n-q'){G.nq=t.value;rCNotes();const n=$('n-q');n.focus();n.setSelectionRange(t.value.length,t.value.length);return}if(t.id==='pr-s'||t.id==='pr-m'){G.prime={seuil:+$('pr-s').value||0,montant:+$('pr-m').value||0};gsave();const id=t.id,pos=t.value;rG();const n=$(id);if(n){n.focus()}return}if(t.dataset&&t.dataset.rhn){G.rhNew={...(G.rhNew||{}),[t.dataset.rhn]:t.value};gsave();return}if(t.dataset&&t.dataset.socf){G.soc={...SOC0,...(G.soc||{}),[t.dataset.socf]:t.value};gsave();const x=$('ct-txt');if(x)x.value=ctText(ctF());return}if(t.dataset&&t.dataset.ctf){G.ct={...ctF(),[t.dataset.ctf]:t.value};gsave();const f=ctF();const x=$('ct-txt');if(x)x.value=ctText(f);const btn=$('ct-send');if(btn)btn.textContent=`Déposer dans l'appli de ${f.key||f.nom} pour signature`}});
 document.addEventListener('change',e=>{const t=e.target;
 if(chChange(t))return;
+if(t.dataset&&t.dataset.ctck){G.ct={...ctF(),[t.dataset.ctck]:t.checked};gsave();const x=$('ct-txt');if(x)x.value=ctText(ctF());return}
 if(t.id==='in-add'&&t.files.length){Promise.all([...t.files].map(f=>/\.(csv|txt)$/i.test(f.name)?f.text().then(x=>[f.name,x]):Promise.resolve([f.name,'']))).then(F=>{const R=F.map(([n,x])=>inFile(n,'Ajout manuel',x));gsave();rG();const ok=R.filter(x=>x.s==='ok').length;toast(`${R.length} document${R.length>1?'s':''} ajouté${R.length>1?'s':''} · ${ok} rangé${ok>1?'s':''}${R.length-ok?` · ${R.length-ok} à classer`:''}`)});return}
 if(t.dataset&&t.dataset.inauto){G.inAuto=t.checked;gsave();return}
 if(t.dataset&&t.dataset.inmv!=null&&t.value){const it=G.inbox[+t.dataset.inmv];const [k,to]=t.value.split('|');it.k=k;it.to=to;inApply(it);gsave();rG();toast('Rangé ✅');return}
