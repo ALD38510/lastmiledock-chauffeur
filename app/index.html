@@ -131,6 +131,8 @@ svg.map{width:100%;height:auto;display:block;background:light-dark(#eef4f0,#0f20
 .tile:active{transform:scale(.96)}.tile .em{font-size:34px}.tile i{position:absolute;top:8px;right:10px;background:var(--coral);color:#fff;font-style:normal;border-radius:99px;min-width:22px;height:22px;display:grid;place-items:center;font-size:12px}
 .mini{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;width:100%}.mini button{background:rgba(255,255,255,.1);color:var(--lime);border-radius:14px;padding:10px 6px;font-size:12px;text-align:center;line-height:1.3}.mini b{display:block;color:#fff;font:700 18px "Inter Tight",sans-serif}
 .gt-t{font:700 20px "Inter Tight",sans-serif;align-self:center;margin-left:6px}
+button,a,label,.chip,[data-step]{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button:not(:disabled):active{transform:scale(.97)}button{transition:transform .08s}
 </style>
 </head>
 <body>
@@ -339,14 +341,18 @@ function gz(){
   const np=b*(1+pt*(n-r)/r);const col=S.tours.reduce((a,t)=>a+t.c,0)*JOURS;
   return{b,np,d:np-b,col,gain:(np-b)*col,var:(n-r)/r*100,r,n,pt};
 }
-function rTours(){
+function rTours(soft){
   const rows=S.tours.map(calc);
   const max=Math.max(1,...rows.map(r=>Math.abs(r.m)));
-  $('tours').innerHTML=S.tours.map((t,i)=>{const r=rows[i];const w=Math.abs(r.m)/max*50;
-    return `<div class="tr"><button class="trh" data-i="${i}" aria-expanded="${S.open===i}"><span><strong>${esc(t.n)}</strong><br><span class="sub">${t.c} colis · ${t.km} km · ${eur(r.rev)} de CA</span></span><span class="m ${r.m<0?'neg':'pos'}">${r.m<0?'':'+'}${eur(r.m)}<br><span class="sub">${r.pc.toFixed(0)} %</span></span>
-    <span class="bar"><i style="left:${r.m<0?50-w:50}%;width:${w}%;background:${r.m<0?'var(--coral)':'var(--deep)'}"></i></span></button>
-    ${S.open===i?`<div class="ed"><label class="f">Nom<input data-k="n" data-i="${i}" id="e-n${i}" value="${esc(t.n)}"></label><label class="f">Colis/jour<input type="number" data-k="c" data-i="${i}" id="e-c${i}" value="${t.c}"></label><label class="f">Prix/colis (€)<input type="number" step="0.01" data-k="p" data-i="${i}" id="e-p${i}" value="${t.p}"></label><label class="f">Km/jour<input type="number" data-k="km" data-i="${i}" id="e-k${i}" value="${t.km}"></label></div>
-    <p class="note">Coûts du jour : ${eur(r.cost)}. ${r.m<0?`Il faudrait ${eur(r.cost/t.c,2)} par colis pour être à l'équilibre, ou ${Math.ceil(r.cost/t.p)} colis par jour.`:''}</p><button class="g sm" data-del="${i}">Supprimer</button>`:''}</div>`}).join('');
+  const head=(t,i)=>{const r=rows[i];const w=Math.abs(r.m)/max*50;return `<button class="trh" data-i="${i}" aria-expanded="${S.open===i}"><span><strong>${esc(t.n)}</strong><br><span class="sub">${t.c} colis · ${t.km} km · ${eur(r.rev)} de CA</span></span><span class="m ${r.m<0?'neg':'pos'}">${r.m<0?'':'+'}${eur(r.m)}<br><span class="sub">${r.pc.toFixed(0)} %</span></span>
+    <span class="bar"><i style="left:${r.m<0?50-w:50}%;width:${w}%;background:${r.m<0?'var(--coral)':'var(--deep)'}"></i></span></button>`};
+  const note=(t,r)=>`Coûts du jour : ${eur(r.cost)}. ${r.m<0&&t.c&&t.p?`Il faudrait ${eur(r.cost/t.c,2)} par colis pour être à l'équilibre, ou ${Math.ceil(r.cost/t.p)} colis par jour.`:''}`;
+  const box=$('tours');
+  if(soft&&box.querySelector('.ed')){S.tours.forEach((t,i)=>{const b=box.querySelector(`.trh[data-i="${i}"]`);if(b)b.outerHTML=head(t,i)});const nt=box.querySelector('.ed-note');if(nt&&S.open>=0)nt.textContent=note(S.tours[S.open],rows[S.open])}
+  else box.innerHTML=S.tours.map((t,i)=>{const r=rows[i];
+    return `<div class="tr">${head(t,i)}
+    ${S.open===i?`<div class="ed"><label class="f">Nom<input data-k="n" enterkeyhint="next" data-i="${i}" id="e-n${i}" value="${esc(t.n)}"></label><label class="f">Colis/jour<input type="text" inputmode="numeric" enterkeyhint="next" data-k="c" data-i="${i}" id="e-c${i}" value="${t.c}"></label><label class="f">Prix/colis (€)<input type="text" inputmode="decimal" enterkeyhint="next" data-k="p" data-i="${i}" id="e-p${i}" value="${t.p}"></label><label class="f">Km/jour<input type="text" inputmode="numeric" enterkeyhint="done" data-k="km" data-i="${i}" id="e-k${i}" value="${t.km}"></label></div>
+    <p class="note ed-note">${note(t,r)}</p><button class="g sm" data-del="${i}">Supprimer</button>`:''}</div>`}).join('');
   const tot=rows.reduce((a,r)=>a+r.m,0)*JOURS,neg=rows.filter(r=>r.m<0);
   $('k-m').textContent=eur(tot);$('k-m').className=tot<0?'neg':'';
   $('k-p').textContent=`${neg.length} sur ${rows.length}`;$('k-p').className=neg.length?'neg':'';
@@ -882,9 +888,11 @@ ALD Livraison`,'Marquer comme contestée',()=>{p.s='sent';rPens();rTours()})}
   else if(ds.take){const c=S.courses[+ds.take];c.s='taken';rMarket();save();const v=addInv(c.by,`Course express ${c.f} → ${c.to} · ${c.v}`,+c.p);dlg('Course acceptée','La facture est déjà prête. Elle part au client une fois la course faite.',invText(v),'OK',null)}
   else if(ds.ct2){dlg('Contacter le vendeur','Message envoyé par la messagerie de l\'appli (prototype : rien n\'est envoyé).',`Bonjour, votre annonce « ${ds.ct2} » m'intéresse. Est-elle toujours disponible ?\n\nALD Livraison`,'Envoyer',null)}
 });
-$('tours').addEventListener('input',e=>{const t=e.target;if(!t.dataset.k)return;const x=S.tours[+t.dataset.i];x[t.dataset.k]=t.dataset.k==='n'?t.value:+t.value||0;
-  const id=t.id,pos=t.selectionStart;rTours();const n=$(id);if(n){n.focus();try{n.setSelectionRange(pos,pos)}catch(_){}}save()});
-$('addT').addEventListener('click',()=>{S.tours.push({n:'Nouvelle tournée',c:100,p:1.8,km:100});S.open=S.tours.length-1;rTours();save()});
+$('tours').addEventListener('input',e=>{const t=e.target;if(!t.dataset.k)return;const x=S.tours[+t.dataset.i];x[t.dataset.k]=t.dataset.k==='n'?t.value:+String(t.value).replace(',','.').replace(/[^\d.]/g,'')||0;
+  rTours(true);save()});
+$('tours').addEventListener('keydown',e=>{if(e.key!=='Enter'||!e.target.dataset.k)return;e.preventDefault();const L=[...$('tours').querySelectorAll('.ed input')];const j=L.indexOf(e.target);if(j<L.length-1)L[j+1].focus();else{e.target.blur();S.open=-1;rTours()}});
+document.addEventListener('focusin',e=>{const t=e.target;if(t.matches&&t.matches('input[inputmode="numeric"],input[inputmode="decimal"],input[type="number"],.ed input')){try{t.setSelectionRange(0,t.value.length)}catch(_){try{t.select()}catch(__){}}}});
+$('addT').addEventListener('click',()=>{S.tours.push({n:'Nouvelle tournée',c:100,p:1.8,km:100});S.open=S.tours.length-1;rTours();save();const n=$('e-n'+S.open);if(n){n.scrollIntoView({block:'center'});n.focus()}});
 document.querySelectorAll('#gerant .box input').forEach(i=>{if(!i.dataset.k)i.addEventListener('input',()=>{rTours();if(S.route)rRoute()})});
 
 function who(){const w=S.who;if(SITE&&w==='chauffeur'){location.replace('../v2/');return}$('entry').hidden=!!w;const allow=w==='chauffeur'?['chauffeur']:['gerant','marche'];

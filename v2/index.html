@@ -92,6 +92,9 @@ video{width:100%;max-height:46vh;border-radius:14px;background:#000;display:bloc
 .metile{display:grid;place-items:center;gap:4px;min-height:92px;border-radius:18px;background:var(--card);border:1px solid var(--line);color:var(--ink);font-weight:600;font-size:13px;text-align:center;padding:10px 6px;transition:transform .12s}
 .metile span{font-size:28px}.metile:active{transform:scale(.95)}.metile[aria-pressed="true"]{background:var(--deep);color:#fff;border-color:var(--deep)}
 .box[hidden]{display:none}
+.bignum{width:100%;font:700 34px/1.2 inherit;letter-spacing:2px;text-align:center;padding:14px;border-radius:16px;border:2px solid var(--deep);margin-top:8px}
+button,a,label,.chip,[data-step]{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button:not(:disabled):active{transform:scale(.97)}button{transition:transform .08s}
 </style>
 </head>
 <body>
@@ -305,12 +308,15 @@ function showLabel(m){const d=S.day;if(m.sure!=null){showFound([[m.sure,d.stops[
   $('found').innerHTML=`<p class="note" style="margin-top:10px"><b>Pas sûr à 100 %.</b> C'est lequel ?</p>`+m.top.map(k=>{const s=d.stops[d.order[k]];return `<button class="g w" data-pick="${k}" style="margin-top:6px;text-align:left;min-height:56px">${esc(s.name||'')} ${esc(s.label||s.raw)}</button>`}).join('')+`<p class="note">Aucun ? Tape 3 lettres du nom ou de la rue.</p>`}
 function zoneOf(k){const t=Math.ceil(S.day.order.length/3);return k<t?'Côté porte':k<2*t?'Milieu':'Fond du camion'}
 
-function odo(which){const d=S.day;const v=which==='start'?d.kmStart:d.kmEnd;
-  return `<div class="box"><h3>Photo du compteur</h3><p class="note">Prends le compteur en photo, l'appli essaie de lire le kilométrage. Vérifie et corrige le chiffre.</p>
-  <label class="g" style="display:grid;place-items:center;min-height:56px;border-radius:14px;cursor:pointer;font-weight:600">Prendre la photo<input type="file" accept="image/*" capture="environment" id="odo-f" style="position:absolute;opacity:0;width:1px;height:1px"></label>
-  <p class="sub" id="busy" ${busy?'':'hidden'}>${busyHTML()}</p>
-  <label class="sub" style="display:block;margin-top:8px">Kilométrage<input id="odo-v" type="number" inputmode="numeric" value="${v??''}" placeholder="Ex. 52485"></label></div>`}
-function vStep4(){return `<div class="hl"><div class="sub">Étape 4 sur 6</div><h1>C'est parti !</h1><p>Relève ton compteur avant de démarrer.</p></div>${odo('start')}<button class="a w" id="go5">Valider et démarrer la tournée</button>`}
+function odo(which){const d=S.day;let v=which==='start'?d.kmStart:d.kmEnd;let hint='';
+  if(v==null&&which==='start'&&S.lastKm){v=S.lastKm;hint='Repris de ta dernière journée. Corrige si besoin.'}
+  const ph=which==='end'&&d.kmStart?String(Math.round(d.kmStart+(d.km||0))):'52485';
+  return `<div class="box"><h3>Kilométrage ${which==='start'?'au départ':'au retour'}</h3>
+  <input id="odo-v" class="bignum" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" enterkeyhint="done" value="${v??''}" placeholder="${ph}">
+  ${hint?`<p class="note">${hint}</p>`:''}
+  <label class="g sm" style="display:inline-grid;place-items:center;min-height:44px;border-radius:12px;cursor:pointer;font-weight:600;margin-top:10px;padding:0 14px">📷 Ou prendre le compteur en photo<input type="file" accept="image/*" capture="environment" id="odo-f" style="position:absolute;opacity:0;width:1px;height:1px"></label>
+  <p class="sub" id="busy" ${busy?'':'hidden'}>${busyHTML()}</p></div>`}
+function vStep4(){return `<div class="hl"><div class="sub">Étape 4 sur 6</div><h1>C'est parti !</h1><p>Ton compteur, et on y va.</p></div>${odo('start')}<button class="a w" id="go5">Valider et démarrer la tournée</button>`}
 
 function eta(k){const d=S.day;const left=d.order.length?d.km/(d.nGroups||d.order.length):1;const per=avgStopMin()||4;return Math.max(5,Math.round((left/35*60+per)*(k||1)))}
 function avgStopMin(){const d=S.day;const t=d.stops.filter(x=>x.at).map(x=>x.at).sort((a,b)=>a-b);if(!d.startTs||!t.length)return null;const g=new Set(d.stops.filter(x=>x.at).map(x=>x.grp)).size;return (t[t.length-1]-d.startTs)/60000/g}
@@ -533,14 +539,14 @@ document.addEventListener('click',async e=>{const t=e.target.closest('button,[da
   if(id==='calc'){await calc();return}
   if(id==='to3'){go(3);return}
   if(id==='to4'){d.loaded=true;xp(20,'Camion chargé');go(4);return}
-  if(id==='go5'){const v=+$('odo-v').value;if(!v){toast('Indique le kilométrage');return}d.kmStart=v;d.startTs=Date.now();d.id=d.id||Date.now();d.startedAt=new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});xp(10,'Compteur relevé');go(5);return}
+  if(id==='go5'){const v=+String($('odo-v').value).replace(/\D/g,'');if(!v){toast('Indique le kilométrage');return}d.kmStart=v;d.startTs=Date.now();d.id=d.id||Date.now();d.startedAt=new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});xp(10,'Compteur relevé');go(5);return}
   if(ds.memo){const s=ds.memo==='t'?memoTarget:d.stops[+ds.memo];memoTarget=s;const m=memOf(s)||{};pendingPhoto=null;pendingPin=null;dlgOpen(`<h2>Infos de l'adresse</h2><p class="sub">${esc(s.label||s.raw)}</p><label class="sub" style="display:block;margin-top:8px">Code portail<input id="m-portail" value="${esc(m.portail||m.code||'')}" placeholder="Ex. 1234B"></label><label class="sub" style="display:block;margin-top:8px">Code interphone<input id="m-interphone" value="${esc(m.interphone||'')}" placeholder="Ex. 25 ou nom à sonner"></label><label class="sub" style="display:block;margin-top:8px">Code porte / bâtiment / étage<input id="m-porte" value="${esc(m.porte||'')}" placeholder="Ex. Bât. B, 3e gauche"></label><label class="sub" style="display:block;margin-top:8px">Où déposer<input id="m-depot" value="${esc(m.depot||'')}" placeholder="Ex. garage ouvert, derrière le portail"></label><div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px">${["Boîte aux lettres","Garage","Chez le voisin","Derrière le portail","Gardien / accueil"].map(x=>`<button type="button" class="g sm" data-chip="${x}">${x}</button>`).join("")}</div><label class="sub" style="display:block;margin-top:8px">Autre consigne<input id="m-note" value="${esc(m.note||'')}" placeholder="Ex. chien, sonner chez le voisin"></label><label class="g" style="display:grid;place-items:center;min-height:48px;border-radius:14px;margin-top:8px;cursor:pointer;font-weight:600">${m.photo?'Changer la photo':'Photo du portail ou de l\'entrée'}<input type="file" accept="image/*" capture="environment" id="m-ph" data-i="${ds.memo}" style="position:absolute;opacity:0;width:1px;height:1px"></label><button type="button" class="g w" id="m-pin" style="margin-top:8px">${m.pin?'Position exacte enregistrée · mettre à jour':'Je suis devant la bonne porte : enregistrer la position'}</button><p class="note" id="m-pinok"></p><div id="m-prev">${m.photo?`<img src="${m.photo}" style="width:100%;border-radius:10px;margin-top:8px" alt="">`:''}</div><div class="row" style="margin-top:10px"><button class="g" data-close>Annuler</button><button class="p" id="m-ok" data-i="${ds.memo}">Enregistrer</button></div>`);return}
   if(id==='m-ok'){const s=memoTarget,k=mk(s),old=S.mem[k]||{};const v={label:s.label||s.raw,pin:pendingPin??old.pin??null,portail:$('m-portail').value.trim(),interphone:$('m-interphone').value.trim(),porte:$('m-porte').value.trim(),depot:$('m-depot').value.trim(),note:$('m-note').value.trim(),photo:pendingPhoto??old.photo??'',by:S.name,at:new Date().toLocaleDateString('fr-FR')};pendingPhoto=null;pendingPin=null;if(v.portail||v.interphone||v.porte||v.depot||v.note||v.photo||v.pin){S.mem[k]=v;xp(15,'Adresse mémorisée');if(Object.keys(S.mem).length>=5)badge('memo')}else delete S.mem[k];try{save();localStorage.getItem(KEY)}catch(e){}dlgClose();render();if(memoTarget&&memoTarget.book)book();return}
   if(id==='recalc'){await recalc();return}
   if(ds.st){const o=d.order;const ks=curGroup();if(ds.st==='skip'){const mv=ks.map(k=>o[k]);for(let j=ks.length-1;j>=0;j--)o.splice(ks[j],1);o.push(...mv);setGroups();toast('Arrêt remis à la fin')}else{const now=Date.now();let nok=0;ks.forEach(k=>{const x=d.stops[o[k]];const abs=ds.st==='abs'||document.querySelector(`[data-gabs="${k}"]`)?.checked;x.status=abs?'abs':'ok';x.at=now;if(!abs)nok+=x.colis});if(nok){xp(10*nok,'Livré !');badge('first');const n=d.stops.filter(s=>s.status==='ok').length;if(n>=10)badge('ten')}else xp(3)}
     while(d.run<o.length&&d.stops[o[d.run]].status)d.run++;if(d.run>=o.length/2)badge('half');if(d.run>=o.length)badge('all');save();render();scrollTo({top:0});return}
   if(id==='to6'){go(6);return}
-  if(id==='fin'){const v=+$('odo-v').value;if(!v){toast('Indique le kilométrage');return}if(d.kmStart!=null&&v<d.kmStart){toast('Le chiffre doit être plus grand qu\'au départ ('+d.kmStart+')');return}d.kmEnd=v;d.endTs=Date.now();d.endedAt=new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});badge('odo');const st={...stats(d),id:d.id};const best=S.hist.length?Math.max(...S.hist.map(h=>h.score)):null;S.hist=S.hist.filter(h=>h.id!==d.id).concat(st).slice(-60);if(st.score>=90)badge('clean');if(best!=null&&st.score>best)badge('record');save();render();return}
+  if(id==='fin'){const v=+String($('odo-v').value).replace(/\D/g,'');if(!v){toast('Indique le kilométrage');return}if(d.kmStart!=null&&v<d.kmStart){toast('Le chiffre doit être plus grand qu\'au départ ('+d.kmStart+')');return}d.kmEnd=v;S.lastKm=v;d.endTs=Date.now();d.endedAt=new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});badge('odo');const st={...stats(d),id:d.id};const best=S.hist.length?Math.max(...S.hist.map(h=>h.score)):null;S.hist=S.hist.filter(h=>h.id!==d.id).concat(st).slice(-60);if(st.score>=90)badge('clean');if(best!=null&&st.score>best)badge('record');save();render();return}
   if(id==='copy'){try{await navigator.clipboard.writeText(bilan());toast('Bilan copié, colle-le dans un SMS à Antoine')}catch(err){toast('Copie impossible')}return}
   if(id==='newday'){S.day=fresh();S.step=1;save();render();return}
 });
@@ -553,6 +559,10 @@ function netBanner(){let b=$('offline');if(!navigator.onLine){if(!b){b=document.
 addEventListener('online',()=>{netBanner();toast('Réseau revenu')});addEventListener('offline',netBanner);netBanner();
 if(location.hash==='#debug'){window.__lmdDebug={videoFrames,parseText,matchLabel,mergeParsed,S:()=>S}}
 }
+</script>
+<script>
+document.addEventListener('focusin',e=>{const t=e.target;if(t.matches&&t.matches('input[inputmode="numeric"],input[inputmode="decimal"],input[type="number"]')){try{t.setSelectionRange(0,t.value.length)}catch(_){try{t.select()}catch(__){}}}});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='odo-v'){e.preventDefault();const b=document.getElementById('go5')||document.getElementById('fin');b&&b.click()}});
 </script>
 </body>
 </html>
