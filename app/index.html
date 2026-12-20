@@ -133,17 +133,44 @@ svg.map{width:100%;height:auto;display:block;background:light-dark(#eef4f0,#0f20
 .gt-t{font:700 20px "Inter Tight",sans-serif;align-self:center;margin-left:6px}
 button,a,label,.chip,[data-step]{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 button:not(:disabled):active{transform:scale(.97)}button{transition:transform .08s}
+.offbtn{margin-top:16px;width:100%;min-height:54px;border-radius:16px;background:var(--lime);color:var(--deep);font-weight:700;font-size:17px}
+#offres{position:fixed;inset:0;z-index:20;background:var(--bg);overflow:auto;-webkit-overflow-scrolling:touch}#offres[hidden]{display:none}
+.ofw{max-width:980px;margin:0 auto;padding:18px max(4vw,16px) 40px}.ofh{display:flex;align-items:center;justify-content:space-between;gap:10px}.ofh h2{font:700 28px "Inter Tight",sans-serif;margin:0}
+.ofs{color:var(--mute);margin:4px 0 16px}.ofg{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
+.ofc{position:relative;border:1px solid light-dark(#dfe8e4,#1f332d);background:var(--card);border-radius:20px;padding:18px}.ofc.ofbest{border:2px solid var(--deep)}
+.ofc h3{margin:6px 0 2px}.ofc>b{font:700 34px "Inter Tight",sans-serif}.ofc>b small{font:400 15px Inter,sans-serif;color:var(--mute)}
+.ofe{font-size:30px}.ofn{color:var(--mute);margin:2px 0 8px;font-size:14px}.ofc ul{margin:8px 0 0;padding-left:18px;line-height:1.6}
+.ofx{position:absolute;top:-11px;right:14px;background:var(--coral);color:#fff;font-size:12px;font-weight:700;border-radius:99px;padding:3px 10px}
+.ofk{margin:26px 0 10px}.ofl{display:grid;gap:8px}.ofl>div{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;border:1px solid light-dark(#dfe8e4,#1f332d);border-radius:14px;padding:12px 14px}.ofl small{color:var(--mute)}
 </style>
 </head>
 <body>
+<div id="offres" hidden role="dialog" aria-modal="true" aria-label="Nos offres et tarifs"><div class="ofw">
+<div class="ofh"><h2>Nos offres</h2><button type="button" class="g sm" data-off="0">Fermer</button></div>
+<p class="ofs">14 jours d'essai gratuit, sans engagement. Prix hors taxes.</p>
+<div class="ofg">
+<div class="ofc"><span class="ofe">🚚</span><h3>Chauffeur seul</h3><b>9,99 €<small>/mois</small></b><p class="ofn">ou 99 €/an, 2 mois offerts</p><ul><li>Tournée optimisée, vidéo du PDA</li><li>Numéros d'arrêt et zones du camion</li><li>Codes et consignes, photos de preuve</li></ul></div>
+<div class="ofc"><span class="ofe">🧾</span><h3>Auto-entrepreneur</h3><b>19,99 €<small>/mois</small></b><p class="ofn">Tout Chauffeur seul, plus :</p><ul><li>CA, frais, km et marge par tournée</li><li>Factures au donneur d'ordre faites toutes seules</li><li>Estimation URSSAF du mois</li><li>Contrôle des pénalités, Place de marché</li></ul></div>
+<div class="ofc ofbest"><span class="ofx">Pour les sociétés</span><span class="ofe">🏢</span><h3>Société</h3><b>59 €<small>/mois</small></b><p class="ofn">5 chauffeurs inclus, gratuits pour eux.<br>+ 6 € par chauffeur en plus</p><ul><li>Marge par tournée, gazole, pénalités</li><li>Planning, véhicules, documents, paie</li><li>Messages, primes, export comptable</li></ul><p class="ofn">Ex. 10 chauffeurs : 89 €/mois</p></div>
+</div>
+<h3 class="ofk">On s'en occupe pour vous</h3>
+<div class="ofl">
+<div><span>🔍 Diagnostic</span><b>390 € une fois</b></div>
+<div><span>🗂️ Back-office <small>(appli incluse)</small></span><b>199 €/mois</b></div>
+<div><span>📈 Accompagnement <small>(appli incluse)</small></span><b>99 €/mois + 15 % du gain</b></div>
+<div><span>🏗️ Création de société</span><b>500 € + 220 €/mois × 12</b></div>
+</div>
+<button type="button" class="p w" data-off="0" style="margin-top:18px;width:100%;min-height:52px">Essayer 14 jours gratuits</button>
+</div></div>
 <div id="entry" hidden><div class="in"><h1 style="font-size:32px">Bienvenue sur LastMile Dock</h1><p style="color:#cfe6dc">Choisissez votre espace. Chacun ne voit que ce qui le concerne.</p>
 <div class="ch"><button data-who="gerant"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#00463c" stroke-width="2"><path d="M3 21V8l9-5 9 5v13"/><path d="M9 21v-6h6v6"/></svg>Espace Gérant<small>Tournées, marge, planning, documents, pénalités</small></button>
 <button data-who="chauffeur"><svg width="40" height="40" viewBox="0 0 30 30"><rect x="1" y="9" width="17" height="13" rx="2" fill="#00463c"/><path d="M18 12h6l4 5v5H18z" fill="#ff6f59"/><circle cx="7" cy="24" r="3" fill="#00463c"/><circle cx="23" cy="24" r="3" fill="#00463c"/></svg>Espace Chauffeur<small>Ma tournée, mon planning, mes documents</small></button></div>
+<button type="button" class="offbtn" data-off="1">💶 Nos offres et tarifs</button>
 <p style="color:#cfe6dc;font-size:13px;margin-top:18px">Dans l'appli finale, chacun se connecte avec son compte : un chauffeur n'a jamais accès à l'espace Gérant.</p></div></div>
 <header>
   <div class="top">
     <div class="logo"><svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><rect x="1" y="9" width="17" height="13" rx="2" fill="#e6f5c8"/><path d="M18 12h6l4 5v5H18z" fill="#ff6f59"/><circle cx="7" cy="24" r="3" fill="#fff"/><circle cx="23" cy="24" r="3" fill="#fff"/></svg>LastMile Dock</div>
-    <div class="co"><span>ALD Livraison · Colis Privé</span><span class="plan">Société 59 €/mois + 9,99 € par chauffeur · 14 jours d'essai gratuit</span></div>
+    <div class="co"><span>ALD Livraison · Colis Privé</span><button type="button" class="plan" data-off="1" style="border:0;cursor:pointer">Société 59 € HT/mois, 5 chauffeurs inclus · 14 jours d'essai · Voir les offres</button></div>
   </div>
   <nav role="tablist" id="nav">
     <button role="tab" id="t-g" data-t="gerant">Gérant</button>
@@ -224,7 +251,7 @@ button:not(:disabled):active{transform:scale(.97)}button{transition:transform .0
   </div>
   <a id="go-v2" href="https://ald38510.github.io/lastmiledock-chauffeur/v2/" target="_blank" rel="noopener" style="display:flex;align-items:center;gap:14px;background:#00463c;color:#fff;text-decoration:none;border-radius:18px;padding:18px 20px;margin-bottom:18px;font-size:20px;font-weight:700;min-height:72px">🚚<span>Lancer ma tournée<br><small style="font-weight:400;font-size:14px;opacity:.85">Ouvre l'appli de tournée (gros boutons, Waze, n° d'arrêt)</small></span><span style="margin-left:auto;font-size:26px">›</span></a>
   <div id="c-import">
-    <div class="lead"><div><h1>Ma tournée du jour</h1><p>Importez votre liste en une fois. Vous gardez votre PDA pour scanner, l'appli s'occupe de l'ordre de passage.</p></div><div class="hl" style="margin:0"><div class="sub">Chauffeur indépendant ou salarié sans abonnement société</div><div style="font:700 24px 'Inter Tight',sans-serif;margin:4px 0">Offre Solo · 9,99 €/mois sans engagement</div><div style="margin-bottom:4px">ou 99 €/an payés en une fois, soit 2 mois offerts</div><div>Tout l'espace chauffeur, sans passer par une société : import, ordre de passage optimisé, chargement du camion, compteur en photo et historique de vos km. Essai gratuit de 14 jours.</div></div></div>
+    <div class="lead"><div><h1>Ma tournée du jour</h1><p>Importez votre liste en une fois. Vous gardez votre PDA pour scanner, l'appli s'occupe de l'ordre de passage.</p></div><div class="hl" style="margin:0"><div class="sub">Chauffeur indépendant ou salarié sans abonnement société</div><div style="font:700 24px 'Inter Tight',sans-serif;margin:4px 0">Chauffeur seul · 9,99 € HT/mois sans engagement</div><div style="margin-bottom:4px">ou 99 €/an payés en une fois, soit 2 mois offerts</div><div>Tout l'espace chauffeur, sans passer par une société : import, ordre de passage optimisé, chargement du camion, compteur en photo et historique de vos km. Essai gratuit de 14 jours.</div></div></div>
     <div class="imp">
       <label><span class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#e6f5c8" stroke-width="2"><rect x="2" y="6" width="14" height="12" rx="2"/><path d="M16 10l6-3v10l-6-3z"/></svg></span><span>Filmer la liste du PDA<br><small>Recommandé : 1 minute, sans toucher aux colis</small></span><input type="file" accept="video/*,image/*" multiple id="f-pda"></label>
       <label><span class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#e6f5c8" stroke-width="2"><path d="M3 7V4h4M17 4h4v3M21 17v3h-4M7 20H3v-3M7 8v8M10 8v8M13 8v8M16 8v8"/></svg></span><span>Sans vidéo : scanner au chargement<br><small>Rangement par secteur, sans numéro</small></span><button type="button" id="f-paste" style="position:absolute;opacity:0;width:1px;height:1px">Scanner</button></label>
@@ -793,7 +820,7 @@ function gBadge(k){return gTodo().filter(x=>x[0]===k).reduce((a,x)=>a+x[3],0)||'
 function vHome(){const T=gTodo();const h=new Date().getHours();const hi=h<12?'Bonjour':h<18?'Bon après-midi':'Bonsoir';
   return `<div class="hello"><div><b>${hi} 👋</b><span>${T.length?`${T.length} chose${T.length>1?'s':''} à regarder aujourd'hui`:'Tout est à jour, bravo 🎉'}</span></div><div class="mini"><button data-gt="marge"><b id="mk-m"></b>marge / mois</button><button data-gt="marge"><b id="mk-p"></b>tournées en perte</button><button data-gt="fact"><b id="mk-r"></b>à récupérer</button></div></div>
   ${T.length?`<div class="todo">${T.map(([k,l,e])=>`<button data-gt="${k}"><span>${e}</span>${l}<b>›</b></button>`).join('')}</div>`:''}
-  <div class="tiles">${GT.map(([k])=>{const [e,l]=TILE[k];const b=gBadge(k);return `<button class="tile" data-gt="${k}"><span class="em">${e}</span>${l}${b?`<i>${b}</i>`:''}</button>`}).join('')}</div>`}
+  <div class="tiles"><button class="tile" data-off="1"><span class="em">💶</span>Nos offres</button>${GT.map(([k])=>{const [e,l]=TILE[k];const b=gBadge(k);return `<button class="tile" data-gt="${k}"><span class="em">${e}</span>${l}${b?`<i>${b}</i>`:''}</button>`}).join('')}</div>`}
 function syncMini(){['m','p','r'].forEach(k=>{const e=document.getElementById('mk-'+k);if(e)e.textContent=document.getElementById('k-'+k).textContent})}
 function rG(){rCPlan();const home=G.gtab==='home';
   $('gtab').innerHTML=home?'':`<button class="chip" data-gt="home">← Accueil</button><span class="gt-t">${TILE[G.gtab][0]} ${TILE[G.gtab][1]}</span>`;
@@ -922,5 +949,6 @@ addEventListener('claude:export',e=>e.detail.setRows('#tours',S.tours.map(t=>{co
 }
 </script>
 <script>document.addEventListener('click',e=>{const b=e.target.closest('#ctab [data-cv]');if(!b)return;const k=b.dataset.cv;const sec=document.getElementById('chauffeur');sec.dataset.cv=k;document.querySelectorAll('#ctab [data-cv]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.cv===k));window.scrollTo(0,0)});</script>
+<script>document.addEventListener('click',e=>{const b=e.target.closest('[data-off]');if(!b)return;const o=document.getElementById('offres');o.hidden=b.dataset.off!=='1';if(!o.hidden)o.scrollTop=0});if(location.hash==='#offres')document.getElementById('offres').hidden=false;</script>
 </body>
 </html>
