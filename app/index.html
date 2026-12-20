@@ -1,0 +1,894 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LastMile Dock</title>
+<meta name="claude:search" content="Prototype d'application pour sous-traitants de livraison du dernier kilomètre. Un espace gérant calcule la marge par tournée, l'ajustement gazole et les pénalités à contester ; un espace chauffeur importe la liste de colis et optimise l'ordre de passage ; une offre Solo à 9,99 € par mois ou 99 € par an permet aux chauffeurs de l'utiliser sans société ; une place de marché propose des courses express et la revente de camions, de sociétés et de matériel. Interface mobile vert foncé, façon application métier.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b1714);--ink:light-dark(#0f1f1b,#eaf3ee);--mute:light-dark(#52635e,#9fb3ab);--deep:#00463c;--lime:#e6f5c8;--coral:#ff6f59;--card:light-dark(#f3f7f4,#12231f);--line:light-dark(#dbe5e0,#21362f);--ok:light-dark(#00704f,#7fdcb0);--bad:light-dark(#c4361f,#ff8e7c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Inter Tight",Inter,sans-serif;line-height:1.08;margin:0}
+h1{font-size:clamp(30px,5vw,46px)}h2{font-size:22px}h3{font-size:17px}
+button,input,select,textarea{font:inherit;font-size:16px}
+button{cursor:pointer;min-height:44px;border-radius:12px;border:0;padding:0 16px;font-weight:600}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,label:focus-within{outline:3px solid var(--coral);outline-offset:2px}
+input,select,textarea{width:100%;min-height:44px;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+label.f{display:grid;gap:4px;font-size:14px;color:var(--mute)}
+.p{background:var(--deep);color:#fff}.p:hover{filter:brightness(1.15)}
+.a{background:var(--coral);color:#1a0a06}
+.g{background:var(--card);color:var(--ink);border:1px solid var(--line)}
+.sm{min-height:36px;font-size:14px;padding:0 12px}
+header{background:var(--deep);color:#fff;padding:14px max(4vw,16px) 0}
+.top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;max-width:1180px;margin:auto}
+.logo{display:flex;align-items:center;gap:10px;font:700 21px "Inter Tight",sans-serif}
+.co{margin-left:auto;display:flex;gap:8px;align-items:center;font-size:14px}
+.co span{background:rgba(255,255,255,.12);padding:6px 10px;border-radius:99px}
+.plan{background:var(--lime);color:var(--deep);padding:6px 10px;border-radius:99px;font-weight:600}
+nav{display:flex;gap:4px;max-width:1180px;margin:14px auto 0}
+nav button{background:none;color:#cfe6dc;border-radius:12px 12px 0 0;flex:1;max-width:220px;font-size:16px}
+nav button[aria-selected=true]{background:var(--bg);color:var(--ink)}
+main{max-width:1180px;margin:auto;padding:24px max(4vw,16px) 64px}
+.lead{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:24px;align-items:end;margin-bottom:22px}
+.lead p{color:var(--mute);margin:8px 0 0;max-width:60ch}
+.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;border-top:2px solid var(--ink)}
+.kpis div{padding:10px 12px 4px 0}.kpis b{display:block;font:700 clamp(22px,3.4vw,32px) "Inter Tight",sans-serif}
+.kpis small{color:var(--mute);font-size:13px}
+.neg{color:var(--bad)}.pos{color:var(--ok)}
+.grid2{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:24px;align-items:start}
+.box{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px}
+.box+.box{margin-top:20px}
+.hd{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}.hd .sp{flex:1}
+.note{font-size:13px;color:var(--mute);margin:8px 0 0}
+.tr{border-top:1px solid var(--line);padding:12px 0}
+.tr:first-of-type{border-top:0}
+.trh{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center;cursor:pointer;background:none;color:var(--ink);text-align:left;width:100%;padding:0;font-weight:400}
+.trh strong{font-size:16px}.trh .m{font:700 18px "Inter Tight",sans-serif;text-align:right}
+.bar{grid-column:1/-1;height:10px;background:var(--line);border-radius:6px;position:relative;overflow:hidden}
+.bar i{position:absolute;top:0;bottom:0;border-radius:6px}
+.sub{font-size:13px;color:var(--mute)}
+.ed{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:12px}
+.row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.big{font:700 clamp(32px,5vw,44px) "Inter Tight",sans-serif;line-height:1}
+.hl{background:var(--deep);color:#fff;border-radius:14px;padding:16px;margin-top:14px}
+.hl .sub{color:var(--lime)}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{min-height:36px;border-radius:99px;padding:0 14px;font-size:14px;background:var(--card);color:var(--ink);border:1px solid var(--line)}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.pen{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;border-top:1px solid var(--line);padding:12px 0;align-items:center}
+.tag{display:inline-block;font-size:13px;padding:2px 8px;border-radius:99px;background:var(--lime);color:var(--deep);font-weight:600}
+.tag.r{background:#ffe1da;color:#8a2412}.tag.n{background:var(--line);color:var(--ink)}
+.imp{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.imp label{display:grid;gap:6px;place-items:center;text-align:center;padding:18px 10px;border-radius:16px;border:2px dashed var(--line);background:var(--card);cursor:pointer;font-weight:600}
+.imp label small{font-weight:400;color:var(--mute);font-size:13px}
+.imp input{position:absolute;opacity:0;width:1px;height:1px}
+.ic{width:44px;height:44px;border-radius:12px;background:var(--deep);display:grid;place-items:center}
+svg.map{width:100%;height:auto;display:block;background:light-dark(#eef4f0,#0f201c);border-radius:14px}
+.cmp{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0}
+.cmp div{border-radius:14px;padding:12px;background:var(--card);border:1px solid var(--line)}
+.cmp div.on{background:var(--deep);color:#fff;border-color:var(--deep)}
+.cmp b{font:700 26px "Inter Tight",sans-serif;display:block}
+.stop{display:grid;grid-template-columns:36px minmax(0,1fr) auto;gap:10px;align-items:center;border-top:1px solid var(--line);padding:10px 0}
+.num{width:32px;height:32px;border-radius:50%;background:var(--deep);color:#fff;display:grid;place-items:center;font-weight:700;font-size:14px}
+.stop.done{opacity:.5}
+.opt{display:flex;gap:16px;flex-wrap:wrap;margin:6px 0 10px}
+.opt label{display:flex;gap:8px;align-items:center;min-height:44px}
+.opt input{width:22px;height:22px;min-height:0}
+.run{background:var(--deep);color:#fff;border-radius:18px;padding:20px}
+.run .addr{font:700 clamp(24px,4vw,32px) "Inter Tight",sans-serif;margin:6px 0}
+.run .acts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:16px}
+.run a{color:var(--lime)}
+.prog{height:8px;background:rgba(255,255,255,.2);border-radius:6px;overflow:hidden;margin-top:12px}.prog i{display:block;height:100%;background:var(--lime)}
+.load{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.load div{border-radius:12px;padding:10px;background:var(--card);border:1px solid var(--line);font-size:14px}
+.load h3{font-size:15px;margin-bottom:6px}
+.ad{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:12px;align-items:center;border-top:1px solid var(--line);padding:14px 0}
+.ad .pic{width:64px;height:64px;border-radius:14px;display:grid;place-items:center;background:var(--lime)}
+.price{font:700 20px "Inter Tight",sans-serif;text-align:right}
+.ov{position:fixed;inset:0;background:rgba(0,20,16,.55);display:none;place-items:center;padding:16px;z-index:9}
+.ov.on{display:grid}
+.dlg{background:var(--bg);color:var(--ink);border-radius:18px;padding:20px;width:min(560px,100%);max-height:90vh;overflow:auto}
+.dlg textarea{min-height:220px}
+.dlg .btns{display:flex;gap:8px;justify-content:flex-end;margin-top:12px;flex-wrap:wrap}
+.form{display:grid;gap:10px}
+.sec[hidden]{display:none}
+#entry{position:fixed;inset:0;background:var(--deep);color:#fff;z-index:8;display:grid;place-items:center;padding:20px}
+#entry[hidden]{display:none}
+#entry .in{width:min(560px,100%);text-align:center}
+#entry .ch{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:22px}
+#entry .ch button{min-height:170px;border-radius:20px;background:#fff;color:var(--ink);display:grid;gap:8px;place-items:center;padding:18px;text-align:center;font:700 20px "Inter Tight",sans-serif}
+#entry .ch small{font:400 14px Inter,sans-serif;color:var(--mute)}
+.who{background:none;color:#cfe6dc;text-decoration:underline;font-weight:500;min-height:36px;padding:0 6px}
+@media(max-width:480px){#entry .ch{grid-template-columns:minmax(0,1fr)}#entry .ch button{min-height:120px}}
+.gt{display:grid;grid-template-columns:minmax(0,1.4fr) repeat(6,minmax(0,1fr));gap:4px;font-size:13px}
+.gt>div{padding:8px 6px;border-radius:8px;background:var(--bg);border:1px solid var(--line);min-height:44px;display:grid;align-content:center}
+.gt .h{background:none;border:0;font-weight:600;color:var(--mute)}
+.gt button{min-height:44px;font-size:13px;padding:0 4px;border-radius:8px;background:var(--bg);color:var(--ink);border:1px solid var(--line);font-weight:500}
+.gt button.abs{background:#ffe1da;color:#8a2412;border-color:#ffb4a5}.gt button.dup{outline:2px solid var(--bad)}
+.li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;border-top:1px solid var(--line);padding:12px 0;align-items:center}.li:first-child{border-top:0}
+.k3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.k3>div{background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:12px}.k3 b{display:block;font:700 24px "Inter Tight",sans-serif}
+.hb{display:grid;grid-template-columns:120px minmax(0,1fr) 90px;gap:10px;align-items:center;font-size:14px;padding:6px 0}.hb .t{height:14px;background:var(--line);border-radius:6px;position:relative;overflow:hidden}.hb .t i{position:absolute;top:0;bottom:0;left:0;border-radius:6px}
+@media(max-width:560px){.gw{overflow-x:auto;margin:0 -6px;padding:0 6px}.gt{min-width:560px}.k3 b{font-size:19px}.hb{grid-template-columns:90px minmax(0,1fr) 70px}}
+.ex{font-size:13px;color:var(--mute);margin:0 0 14px}
+@media(max-width:820px){.lead,.grid2{grid-template-columns:minmax(0,1fr)}.ed{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.imp{grid-template-columns:minmax(0,1fr)}.imp label{grid-template-columns:44px minmax(0,1fr);text-align:left;justify-items:start;place-items:center start}.kpis b{font-size:21px}.co span:first-child{display:none}.load{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:no-preference){.bar i,.prog i{transition:width .3s}}
+#chauffeur:not([data-cv="codes"]) .ct-codes,#chauffeur:not([data-cv="me"]) .ct-me{display:none}
+#chauffeur:not([data-cv="tour"])>:not(#ctab):not(.ct-codes):not(.ct-me){display:none!important}
+</style>
+</head>
+<body>
+<div id="entry" hidden><div class="in"><h1 style="font-size:32px">Bienvenue sur LastMile Dock</h1><p style="color:#cfe6dc">Choisissez votre espace. Chacun ne voit que ce qui le concerne.</p>
+<div class="ch"><button data-who="gerant"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#00463c" stroke-width="2"><path d="M3 21V8l9-5 9 5v13"/><path d="M9 21v-6h6v6"/></svg>Espace Gérant<small>Tournées, marge, planning, documents, pénalités</small></button>
+<button data-who="chauffeur"><svg width="40" height="40" viewBox="0 0 30 30"><rect x="1" y="9" width="17" height="13" rx="2" fill="#00463c"/><path d="M18 12h6l4 5v5H18z" fill="#ff6f59"/><circle cx="7" cy="24" r="3" fill="#00463c"/><circle cx="23" cy="24" r="3" fill="#00463c"/></svg>Espace Chauffeur<small>Ma tournée, mon planning, mes documents</small></button></div>
+<p style="color:#cfe6dc;font-size:13px;margin-top:18px">Dans l'appli finale, chacun se connecte avec son compte : un chauffeur n'a jamais accès à l'espace Gérant.</p></div></div>
+<header>
+  <div class="top">
+    <div class="logo"><svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><rect x="1" y="9" width="17" height="13" rx="2" fill="#e6f5c8"/><path d="M18 12h6l4 5v5H18z" fill="#ff6f59"/><circle cx="7" cy="24" r="3" fill="#fff"/><circle cx="23" cy="24" r="3" fill="#fff"/></svg>LastMile Dock</div>
+    <div class="co"><span>ALD Livraison · Colis Privé</span><span class="plan">Société 59 €/mois + 9,99 € par chauffeur · 14 jours d'essai gratuit</span></div>
+  </div>
+  <nav role="tablist" id="nav">
+    <button role="tab" id="t-g" data-t="gerant">Gérant</button>
+    <button role="tab" id="t-c" data-t="chauffeur">Chauffeur</button>
+    <button role="tab" id="t-m" data-t="marche">Place de marché</button>
+  </nav>
+</header>
+
+<main>
+<!-- GERANT -->
+<section class="sec" id="gerant">
+  <div class="lead">
+    <div><h1 id="g-title">Vos tournées</h1><p>Touchez une tournée pour changer ses chiffres. Tout se recalcule tout seul.</p></div>
+    <div class="kpis"><div><b id="k-m">–</b><small>marge par mois</small></div><div><b id="k-p">–</b><small>tournées en perte</small></div><div><b id="k-r">–</b><small>à récupérer (gazole + pénalités)</small></div></div>
+  </div>
+  <p class="ex">Exemple : chiffres fictifs inspirés d'ALD Livraison.</p>
+  <div class="chips" id="gtab" role="tablist" style="margin-bottom:18px"></div>
+  <div id="gx"></div>
+  <div class="grid2" id="gv-marge">
+    <div>
+      <div class="box">
+        <div class="hd"><h2>Marge par tournée</h2><span class="sp"></span><span class="sub">par jour · 21 jours/mois</span></div>
+        <div id="tours"></div>
+        <p class="note" id="lastrun"></p>
+        <button class="g sm" id="addT" style="margin-top:10px">Ajouter une tournée</button>
+      </div>
+      <div class="box">
+        <div class="hd"><h2>Pénalités de préfac</h2><span class="sp"></span><div class="chips" id="pf"></div></div>
+        <div id="pens"></div>
+        <p class="note">L'appli repère les pénalités qu'une preuve (scan PDA horodaté, photo, GPS) permet de contester, et rédige la réclamation.</p>
+        <div style="background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:12px;margin-top:12px"><strong>Contrôler vos pénalités : une petite manip suffit</strong><ol style="margin:6px 0 0;padding-left:20px;font-size:14px"><li>Téléchargez votre préfacturation sur l'espace en ligne de votre donneur d'ordre (PDF ou Excel), comme d'habitude.</li><li>Déposez-la ici.</li><li>L'appli compare chaque pénalité avec les preuves de vos chauffeurs (heure du « Livré », position GPS, photos) et prépare la contestation.</li></ol><p class="note">Aucune connexion au système du donneur d'ordre : vous gardez la main sur vos fichiers.</p></div>
+        <label class="g sm" style="display:grid;place-items:center;border-radius:12px;cursor:pointer;font-weight:600;padding:0 12px;min-height:44px;margin-top:10px">Déposer ma préfac (PDF ou Excel)<input type="file" id="g-pf2" accept=".pdf,.xlsx,.xls,.csv" style="position:absolute;opacity:0;width:1px;height:1px"></label><p class="note" id="pf2-ok"></p>
+      </div>
+    </div>
+    <div>
+      <div class="box">
+        <h2>Ajustement gazole</h2>
+        <p class="note" style="margin:6px 0 12px">Le prix du transport se révise selon le prix du gazole (art. L3222-1 du Code des transports).</p>
+        <div class="row">
+          <label class="f">Prix au colis actuel (€)<input id="gz-base" type="number" step="0.01" value="1.80"></label>
+          <label class="f">Part du gazole dans le prix (%)<input id="gz-part" type="number" step="1" value="18"></label>
+          <label class="f">Gazole à la signature (€/L)<input id="gz-ref" type="number" step="0.01" value="1.55"></label>
+          <label class="f">Gazole aujourd'hui (€/L)<input id="gz-now" type="number" step="0.01" value="1.72"></label>
+        </div>
+        <div class="hl">
+          <div class="sub">Nouveau prix au colis</div>
+          <div class="big" id="gz-new">–</div>
+          <div id="gz-gain" style="margin-top:6px"></div>
+        </div>
+        <button class="a" id="gz-msg" style="margin-top:12px;width:100%">Préparer la demande au donneur d'ordre</button>
+      </div>
+      <div class="box">
+        <h2>Réglages communs</h2>
+        <div class="row" style="margin-top:12px">
+          <label class="f">Coût chauffeur chargé (€/jour)<input id="s-ch" type="number" value="150"></label>
+          <label class="f">Véhicule (€/jour)<input id="s-ve" type="number" value="38"></label>
+          <label class="f">Consommation (L/100 km)<input id="s-co" type="number" step="0.5" value="10"></label>
+          <label class="f">Frais divers (€/jour)<input id="s-dv" type="number" value="8"></label>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CHAUFFEUR -->
+<section class="sec" id="chauffeur" hidden data-cv="tour">
+  <div class="chips" id="ctab" role="tablist" style="margin-bottom:18px;position:sticky;top:0;z-index:5;background:var(--bg,#fff);padding:6px 0">
+    <button class="chip" data-cv="tour" aria-pressed="true">🚚 Ma tournée</button>
+    <button class="chip" data-cv="codes" aria-pressed="false">Codes et consignes</button>
+    <button class="chip" data-cv="me" aria-pressed="false">Mon espace</button>
+  </div>
+  <div class="ct-codes"><div class="box" id="c-notes" style="margin-bottom:20px"></div></div>
+  <div class="ct-me">
+  <div id="c-top"></div>
+  <div class="box" id="c-plan" style="margin-bottom:20px"></div>
+  <div class="box" id="c-docs" style="margin-bottom:20px"></div>
+  <div id="c-extra"></div>
+  </div>
+  <a id="go-v2" href="https://ald38510.github.io/lastmiledock-chauffeur/v2/" target="_blank" rel="noopener" style="display:flex;align-items:center;gap:14px;background:#00463c;color:#fff;text-decoration:none;border-radius:18px;padding:18px 20px;margin-bottom:18px;font-size:20px;font-weight:700;min-height:72px">🚚<span>Lancer ma tournée<br><small style="font-weight:400;font-size:14px;opacity:.85">Ouvre l'appli de tournée (gros boutons, Waze, n° d'arrêt)</small></span><span style="margin-left:auto;font-size:26px">›</span></a>
+  <div id="c-import">
+    <div class="lead"><div><h1>Ma tournée du jour</h1><p>Importez votre liste en une fois. Vous gardez votre PDA pour scanner, l'appli s'occupe de l'ordre de passage.</p></div><div class="hl" style="margin:0"><div class="sub">Chauffeur indépendant ou salarié sans abonnement société</div><div style="font:700 24px 'Inter Tight',sans-serif;margin:4px 0">Offre Solo · 9,99 €/mois sans engagement</div><div style="margin-bottom:4px">ou 99 €/an payés en une fois, soit 2 mois offerts</div><div>Tout l'espace chauffeur, sans passer par une société : import, ordre de passage optimisé, chargement du camion, compteur en photo et historique de vos km. Essai gratuit de 14 jours.</div></div></div>
+    <div class="imp">
+      <label><span class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#e6f5c8" stroke-width="2"><rect x="2" y="6" width="14" height="12" rx="2"/><path d="M16 10l6-3v10l-6-3z"/></svg></span><span>Filmer la liste du PDA<br><small>Recommandé : 1 minute, sans toucher aux colis</small></span><input type="file" accept="video/*,image/*" multiple id="f-pda"></label>
+      <label><span class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#e6f5c8" stroke-width="2"><path d="M3 7V4h4M17 4h4v3M21 17v3h-4M7 20H3v-3M7 8v8M10 8v8M13 8v8M16 8v8"/></svg></span><span>Sans vidéo : scanner au chargement<br><small>Rangement par secteur, sans numéro</small></span><button type="button" id="f-paste" style="position:absolute;opacity:0;width:1px;height:1px">Scanner</button></label>
+      <label><span class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#e6f5c8" stroke-width="2"><rect x="3" y="6" width="18" height="14" rx="3"/><circle cx="12" cy="13" r="4"/><path d="M8 6l2-3h4l2 3"/></svg></span><span>Photo de la feuille de route<br><small>L'appli lit les adresses</small></span><input type="file" accept="image/*" id="f-photo"></label>
+    </div>
+    <div class="box" id="scanbox" hidden style="margin-top:16px"></div>
+    <div class="box" style="margin-top:16px"><h3>Le matin en 2 temps, chaque colis touché une seule fois</h3><p class="note" style="font-size:15px"><b>1. Avant de toucher aux colis, filmez la liste du PDA (1 minute).</b> L'appli connaît alors tous les arrêts et calcule l'ordre de la tournée.<br><b>2. Au chargement, un seul geste par colis.</b> Faites le scan obligatoire avec le PDA, puis passez l'étiquette devant le téléphone posé sur un support. L'appli affiche en gros le numéro d'arrêt à écrire et la place dans le camion (fond, milieu ou porte).<br>Sans vidéo, le scan au chargement donne seulement un secteur (la commune), puisque l'ordre n'est pas encore connu. Le numéro d'arrêt s'affiche ensuite pendant la tournée.</p></div>
+    <div class="box" style="margin-top:16px"><h3>Comment filmer la liste</h3><p class="note" style="font-size:15px">Le PDA n'affiche que 3 colis par écran. Avec votre téléphone, filmez l'écran du PDA pendant que vous faites défiler la liste du début à la fin, sans vous presser. L'appli lit la vidéo image par image, enlève les doublons et vérifie que le total correspond au compteur « À faire » du PDA. Elle reprend aussi les codes et notes des adresses déjà livrées, puis calcule l'ordre de passage du jour. Rien n'est connecté au système du donneur d'ordre : les adresses servent pour la journée, puis sont effacées.</p></div>
+    <p class="note">Dans ce prototype, chaque import charge la tournée d'exemple (Chambéry, 19 arrêts). La version finale lira vraiment la vidéo et les photos.</p>
+    <button class="p" id="demo" style="margin-top:14px">Charger la tournée d'exemple</button>
+  </div>
+  <div id="c-route" hidden>
+    <div class="hd"><h1 style="font-size:clamp(26px,4vw,38px)" id="r-title">Tournée optimisée</h1><span class="sp"></span><button class="g sm" id="r-reset">Nouvel import</button></div>
+    <p class="note" id="readsum" style="font-size:15px;margin:0 0 12px"></p>
+    <div class="grid2">
+      <div>
+        <div class="cmp"><div id="cmp-pda"><span>Ordre du PDA, trié par commune</span><b id="km-pda">–</b><span id="t-pda"></span></div><div id="cmp-opt" class="on"><span>Ordre optimisé</span><b id="km-opt">–</b><span id="t-opt"></span></div></div>
+        <svg class="map" id="map" viewBox="0 0 600 420" role="img" aria-label="Plan schématique des arrêts et de l'ordre de passage"></svg>
+        <div class="opt">
+          <label><input type="checkbox" id="o-cr" checked>Respecter les horaires notés (matin)</label>
+          <label><input type="checkbox" id="o-j1" checked>Ajouter les colis J+1 sur le chemin</label>
+          <label>Départ <select id="o-start" style="width:auto"><option value="depot">Du dépôt</option><option value="home">De chez moi</option></select></label>
+          <label>Arrivée <select id="o-end" style="width:auto"><option value="depot">Retour au dépôt</option><option value="home">Rentrer chez moi</option><option value="none">Pas de retour</option></select></label>
+          <label><input type="checkbox" id="o-sh">Voir l'ordre du PDA</label>
+        </div>
+      </div>
+      <div>
+        <div class="box" id="runbox" hidden></div>
+        <div class="box">
+          <div class="hd"><h2>Ordre de passage</h2><span class="sp"></span><button class="g sm" id="b-load">Chargement du camion</button></div>
+          <div id="loadv" hidden></div>
+          <div id="stops"></div>
+        </div>
+        <button class="a" id="go" style="width:100%;margin-top:14px">Démarrer la tournée</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- MARCHE -->
+<section class="sec" id="marche" hidden>
+  <div class="lead">
+    <div><h1>Place de marché</h1><p>Entre sociétés inscrites : des courses express à prendre ou à donner, et du matériel, des camions ou des sociétés à vendre.</p></div>
+    <div class="chips" id="mtab" style="justify-content:flex-end"></div>
+  </div>
+  <p class="ex">Annonces d'exemple.</p>
+  <div class="grid2">
+    <div class="box"><div class="hd"><h2 id="m-h">Courses express</h2><span class="sp"></span><div class="chips" id="mf"></div></div><div id="mlist"></div></div>
+    <div class="box"><h2 id="p-h">Publier une course</h2>
+      <form class="form" id="pform" style="margin-top:12px"></form>
+    </div>
+  </div>
+  <div class="box" id="minv" style="margin-top:20px"></div>
+</section>
+</main>
+
+<div class="ov" id="ov"><div class="dlg" role="dialog" aria-modal="true" aria-labelledby="dlg-h"><h2 id="dlg-h"></h2><p class="note" id="dlg-p"></p><textarea id="dlg-t"></textarea><div class="btns"><button class="g" id="dlg-x">Fermer</button><button class="g" id="dlg-c">Copier</button><button class="p" id="dlg-ok"></button></div></div></div>
+
+<script>
+const SITE=/github\.io$/.test(location.hostname)||/[?&]site\b/.test(location.search);
+
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+const eur=(n,d=0)=>n.toLocaleString('fr-FR',{style:'currency',currency:'EUR',minimumFractionDigits:d,maximumFractionDigits:d});
+const JOURS=21;
+
+const init={
+  tab:'gerant',
+  tours:[
+    {n:'Chambéry centre',c:150,p:1.75,km:70},
+    {n:'Aix-les-Bains',c:135,p:1.75,km:95},
+    {n:'Voiron',c:125,p:1.80,km:120},
+    {n:'Albertville',c:115,p:1.85,km:165},
+    {n:'Montmélian · Combe de Savoie',c:98,p:1.85,km:150}
+  ],
+  open:-1,
+  pens:[
+    {d:'12/12',t:'Chambéry centre',m:'Réclamation client : colis non reçu',v:45,pr:'Scan PDA « livré » 11:42 + position GPS au domicile',ok:1,s:'todo'},
+    {d:'11/12',t:'Albertville',m:'Avis de passage non conforme',v:10,pr:'Photo de l\'avis déposé 15:08',ok:1,s:'todo'},
+    {d:'10/12',t:'Voiron',m:'Retard de retour au dépôt',v:30,pr:'Bouchon A48 signalé à 17:20, heure de retour 18:05',ok:1,s:'todo'},
+    {d:'09/12',t:'Aix-les-Bains',m:'Colis non scanné en livraison',v:15,pr:'Scan présent dans l\'export PDA à 10:17',ok:1,s:'todo'},
+    {d:'06/12',t:'Montmélian · Combe de Savoie',m:'Colis endommagé',v:60,pr:'Aucune preuve',ok:0,s:'todo'},
+    {d:'04/12',t:'Chambéry centre',m:'Écart d\'inventaire au retour',v:25,pr:'Bordereau de retour signé',ok:1,s:'sent'},
+    {d:'28/11',t:'Albertville',m:'Réclamation client : colis non reçu',v:45,pr:'Photo + GPS',ok:1,s:'won'}
+  ],
+  pf:'todo',
+  kmStart:null,kmEnd:null,odoPic:0,lastRun:null,
+  route:null,crOn:true,j1:true,end:'depot',start:'depot',showPda:false,run:-1,status:{},loadOn:false,
+  mtab:'courses',mf:'all',
+  courses:[
+    {f:'Chambéry (Bissy)',to:'Grenoble (Saint-Égrève)',w:'Aujourd\'hui 14:00',v:'3 palettes · 12 m³',p:180,by:'Transports Savoie Express',s:'open'},
+    {f:'Aix-les-Bains',to:'Annecy (Seynod)',w:'Aujourd\'hui 16:30',v:'25 colis urgents',p:95,by:'MB Logistique 73',s:'open'},
+    {f:'Albertville',to:'Moûtiers',w:'Demain 07:30',v:'Pièces auto · 1 m³',p:70,by:'Garage Tarentaise',s:'open'},
+    {f:'Voiron',to:'Chambéry',w:'Demain 09:00',v:'Retour de 40 colis',p:85,by:'ALD Livraison',s:'mine'}
+  ],
+  ads:[
+    {k:'soc',t:'Société de sous-traitance Colis Privé · 4 tournées',d:'Isère nord · CA 2025 environ 310 000 € · 5 salariés · contrat en cours',p:85000,by:'Cession',ic:'soc'},
+    {k:'veh',t:'Renault Master 20 m³ · 2021',d:'98 000 km · hayon · entretien à jour · Chambéry',p:17500,by:'Pro',ic:'veh'},
+    {k:'veh',t:'Fiat Ducato 13 m³ · 2020',d:'142 000 km · cloison · Grenoble',p:12900,by:'Pro',ic:'veh'},
+    {k:'mat',t:'Lot de 40 sacs de livraison',d:'Format grands comptes e-commerce · bon état',p:120,by:'Pro',ic:'mat'},
+    {k:'mat',t:'6 diables pliants + 2 rolls',d:'Dépôt de La Motte-Servolex',p:260,by:'Pro',ic:'mat'},
+    {k:'mat',t:'3 supports PDA + chargeurs allume-cigare',d:'Compatibles terminaux du marché',p:45,by:'Pro',ic:'mat'}
+  ]
+};
+let S=JSON.parse(JSON.stringify(init));
+
+const set=()=>({ch:+$('s-ch').value||0,ve:+$('s-ve').value||0,co:+$('s-co').value||0,dv:+$('s-dv').value||0,gz:+$('gz-now').value||0});
+const calc=t=>{const s=set();const rev=t.c*t.p;const cost=s.ch+s.ve+s.dv+t.km*s.co/100*s.gz;return{rev,cost,m:rev-cost,pc:rev?(rev-cost)/rev*100:0}};
+
+/* ---------- Gérant ---------- */
+function gz(){
+  const b=+$('gz-base').value||0,pt=(+$('gz-part').value||0)/100,r=+$('gz-ref').value||1,n=+$('gz-now').value||0;
+  const np=b*(1+pt*(n-r)/r);const col=S.tours.reduce((a,t)=>a+t.c,0)*JOURS;
+  return{b,np,d:np-b,col,gain:(np-b)*col,var:(n-r)/r*100,r,n,pt};
+}
+function rTours(){
+  const rows=S.tours.map(calc);
+  const max=Math.max(1,...rows.map(r=>Math.abs(r.m)));
+  $('tours').innerHTML=S.tours.map((t,i)=>{const r=rows[i];const w=Math.abs(r.m)/max*50;
+    return `<div class="tr"><button class="trh" data-i="${i}" aria-expanded="${S.open===i}"><span><strong>${esc(t.n)}</strong><br><span class="sub">${t.c} colis · ${t.km} km · ${eur(r.rev)} de CA</span></span><span class="m ${r.m<0?'neg':'pos'}">${r.m<0?'':'+'}${eur(r.m)}<br><span class="sub">${r.pc.toFixed(0)} %</span></span>
+    <span class="bar"><i style="left:${r.m<0?50-w:50}%;width:${w}%;background:${r.m<0?'var(--coral)':'var(--deep)'}"></i></span></button>
+    ${S.open===i?`<div class="ed"><label class="f">Nom<input data-k="n" data-i="${i}" id="e-n${i}" value="${esc(t.n)}"></label><label class="f">Colis/jour<input type="number" data-k="c" data-i="${i}" id="e-c${i}" value="${t.c}"></label><label class="f">Prix/colis (€)<input type="number" step="0.01" data-k="p" data-i="${i}" id="e-p${i}" value="${t.p}"></label><label class="f">Km/jour<input type="number" data-k="km" data-i="${i}" id="e-k${i}" value="${t.km}"></label></div>
+    <p class="note">Coûts du jour : ${eur(r.cost)}. ${r.m<0?`Il faudrait ${eur(r.cost/t.c,2)} par colis pour être à l'équilibre, ou ${Math.ceil(r.cost/t.p)} colis par jour.`:''}</p><button class="g sm" data-del="${i}">Supprimer</button>`:''}</div>`}).join('');
+  const tot=rows.reduce((a,r)=>a+r.m,0)*JOURS,neg=rows.filter(r=>r.m<0);
+  $('k-m').textContent=eur(tot);$('k-m').className=tot<0?'neg':'';
+  $('k-p').textContent=`${neg.length} sur ${rows.length}`;$('k-p').className=neg.length?'neg':'';
+  const worst=S.tours.map((t,i)=>[t,rows[i].m]).sort((a,b)=>a[1]-b[1])[0];
+  $('g-title').textContent=worst&&worst[1]<0?`${worst[0].n} vous coûte ${eur(-worst[1]*JOURS)} par mois`:'Toutes vos tournées sont rentables';
+  const g=gz();
+  $('gz-new').textContent=eur(g.np,3);
+  $('gz-gain').innerHTML=`Gazole ${g.var>=0?'+':''}${g.var.toFixed(1)} % depuis la signature · <b>${g.d>=0?'+':''}${eur(g.gain)} par mois</b> sur ${g.col.toLocaleString('fr-FR')} colis`;
+  const pen=S.pens.filter(p=>p.ok&&p.s==='todo').reduce((a,p)=>a+p.v,0);
+  $('k-r').textContent=eur(Math.max(0,g.gain)+pen);
+  $('lastrun').textContent=S.lastRun?`Dernière tournée remontée par le chauffeur : Chambéry centre, ${S.lastRun.col} colis livrés, ${S.lastRun.km} km au compteur (photos de début et fin jointes).`:'Les colis livrés et les km relevés au compteur par les chauffeurs remontent ici chaque soir.';
+}
+const PF=[['todo','À traiter'],['sent','Contestées'],['won','Récupérées']];
+function rPens(){
+  $('pf').innerHTML=PF.map(([k,l])=>`<button class="chip" data-pf="${k}" aria-pressed="${S.pf===k}">${l} (${S.pens.filter(p=>p.s===k).length})</button>`).join('');
+  const L=S.pens.map((p,i)=>[p,i]).filter(([p])=>p.s===S.pf);
+  $('pens').innerHTML=L.length?L.map(([p,i])=>`<div class="pen"><div><strong>${esc(p.m)}</strong><br><span class="sub">${esc(p.d)} · ${esc(p.t)} · ${esc(p.pr)}</span><br>${p.s==='todo'?(p.ok?'<span class="tag">Contestable</span>':'<span class="tag n">Pas de preuve</span>'):p.s==='sent'?'<span class="tag r">En attente de réponse</span> <button class="g sm" data-won="'+i+'">Marquer récupérée</button>':'<span class="tag">Remboursée</span>'}</div><div style="text-align:right"><div class="price">${eur(p.v)}</div>${p.s==='todo'&&p.ok?`<button class="p sm" data-ct="${i}">Contester</button>`:''}</div></div>`).join(''):'<p class="note">Rien ici.</p>';
+}
+
+/* ---------- Dialog ---------- */
+let onOk=null;
+function dlg(h,p,t,ok,fn){$('dlg-h').textContent=h;$('dlg-p').textContent=p;$('dlg-t').value=t;$('dlg-ok').textContent=ok;onOk=fn;$('ov').classList.add('on');$('dlg-t').focus()}
+const close=()=>$('ov').classList.remove('on');
+$('dlg-x').addEventListener('click',close);
+$('ov').addEventListener('click',e=>{if(e.target.id==='ov')close()});
+addEventListener('keydown',e=>{if(e.key==='Escape')close()});
+$('dlg-c').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('dlg-t').value);$('dlg-c').textContent='Copié'}catch(e){$('dlg-t').select();$('dlg-c').textContent='Sélectionné, copiez avec Ctrl+C'}setTimeout(()=>$('dlg-c').textContent='Copier',2000)});
+$('dlg-ok').addEventListener('click',()=>{onOk&&onOk();close();save()});
+
+$('gz-msg').addEventListener('click',()=>{const g=gz();
+  dlg('Demande de révision gazole','Texte prêt à envoyer à votre donneur d\'ordre.',
+`Objet : Révision du prix pour variation du gazole
+
+Bonjour,
+
+Conformément à l'article L3222-1 du Code des transports, le prix convenu est révisé selon la variation des charges de carburant.
+
+Gazole à la signature : ${g.r.toFixed(3)} €/L
+Gazole actuel : ${g.n.toFixed(3)} €/L (variation ${g.var>=0?'+':''}${g.var.toFixed(1)} %)
+Part du gazole dans le prix : ${(g.pt*100).toFixed(0)} %
+
+Prix au colis actuel : ${g.b.toFixed(3)} €
+Prix révisé demandé : ${g.np.toFixed(3)} €
+
+Merci d'appliquer ce prix à partir de la prochaine facturation.
+
+Cordialement,
+ALD Livraison`,'C\'est envoyé',null)});
+
+/* ---------- Chauffeur ---------- */
+const DEPOT={a:'Dépôt · La Motte-Servolex',lat:45.5945,lon:5.8770};
+const STOPS=[
+ {a:'14 rue de Boigne, Chambéry',lat:45.5668,lon:5.9212,c:3,cr:0,n:'Code 2468B'},
+ {a:'7 avenue de Lyon, Chambéry',lat:45.5652,lon:5.9070,c:1,cr:1,n:'Pharmacie, avant 12h'},
+ {a:'22 chemin des Charmettes, Chambéry',lat:45.5545,lon:5.9265,c:2,cr:0,n:''},
+ {a:'5 rue de la République, Bassens',lat:45.5850,lon:5.9400,c:1,cr:0,n:'Boîte à colis'},
+ {a:'31 avenue du Grand Ariétaz, Chambéry',lat:45.5760,lon:5.9170,c:4,cr:1,n:'Entreprise, ferme à 12h'},
+ {a:'9 rue Joseph Fontanet, Barberaz',lat:45.5530,lon:5.9410,c:1,cr:0,n:''},
+ {a:'18 avenue de la Houille Blanche, La Ravoire',lat:45.5605,lon:5.9610,c:2,cr:0,n:'Portail bleu'},
+ {a:'3 place de la Mairie, Cognin',lat:45.5610,lon:5.8920,c:1,cr:1,n:'Mairie, avant 11h'},
+ {a:'12 rue du Bon Pasteur, Jacob-Bellecombette',lat:45.5555,lon:5.9150,c:2,cr:0,n:''},
+ {a:'40 route de Leysse, Saint-Alban-Leysse',lat:45.5800,lon:5.9560,c:1,cr:0,n:'Chien, sonner'},
+ {a:'6 chemin de la Chapelle, Sonnaz',lat:45.6195,lon:5.9150,c:2,cr:0,n:''},
+ {a:'27 avenue du Covet, Chambéry',lat:45.5600,lon:5.9150,c:1,cr:0,n:''},
+ {a:'15 rue Sommeiller, Chambéry',lat:45.5690,lon:5.9195,c:3,cr:1,n:'Boutique, avant 12h'},
+ {a:'2 rue du Pré Demaison, Chambéry',lat:45.5720,lon:5.9080,c:1,cr:0,n:'Interphone Martin'},
+ {a:'50 avenue de Chambéry, La Motte-Servolex',lat:45.5880,lon:5.8890,c:2,cr:0,n:''},
+ {a:'8 rue Marcoz, Chambéry',lat:45.5655,lon:5.9235,c:1,cr:0,n:''},
+ {a:'19 route d\'Apremont, Barberaz',lat:45.5480,lon:5.9330,c:2,cr:0,n:''},
+ {a:'11 rue de la Gare, Bassens',lat:45.5880,lon:5.9330,c:1,cr:0,n:''},
+ {a:'Destinataire inconnu, 73490 La Ravoire',lat:45.5615,lon:5.9630,c:1,cr:0,n:'Ville seulement sur le PDA',inc:1}
+];
+[10,16,17,14].forEach(i=>STOPS[i].j1=1);
+const hv=(a,b)=>{const R=6371,r=Math.PI/180,dl=(b.lat-a.lat)*r,dn=(b.lon-a.lon)*r;const x=Math.sin(dl/2)**2+Math.cos(a.lat*r)*Math.cos(b.lat*r)*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(x))*1.35};
+const HOME={a:'Domicile · Saint-Alban-Leysse',lat:45.5830,lon:5.9640};
+const START=()=>S.start==='home'?HOME:DEPOT;
+const END=()=>S.end==='home'?HOME:S.end==='none'?null:DEPOT;
+const len=(o)=>{let d=0,p=START();for(const i of o){d+=hv(p,STOPS[i]);p=STOPS[i]}const e=END();if(e)d+=hv(p,e);return d};
+const dur=(km,n)=>{const m=km/28*60+n*3.5;return `${Math.floor(m/60)} h ${String(Math.round(m%60)).padStart(2,'0')}`};
+function nn(set,start){const o=[],left=new Set(set);let p=start;while(left.size){let b=null,bd=1e9;for(const i of left){const d=hv(p,STOPS[i]);if(d<bd){bd=d;b=i}}o.push(b);left.delete(b);p=STOPS[b]}return o}
+function twoOpt(o,start,endPt){const cost=a=>{let d=0,p=start;for(const i of a){d+=hv(p,STOPS[i]);p=STOPS[i]}if(endPt)d+=hv(p,endPt);return d};let best=o.slice(),bc=cost(best),imp=true;while(imp){imp=false;for(let i=0;i<best.length-1;i++)for(let k=i+1;k<best.length;k++){const c=best.slice(0,i).concat(best.slice(i,k+1).reverse(),best.slice(k+1));const cc=cost(c);if(cc<bc-1e-9){best=c;bc=cc;imp=true}}}return best}
+function optimize(){const base=opt0();if(!S.j1)return base;
+  const r=base.slice();const e=END();const pt=k=>k<0?START():k>=r.length?e:STOPS[r[k]];
+  STOPS.forEach((s,i)=>{if(!s.j1)return;let best=1e9,at=-1;for(let k=0;k<=r.length;k++){const a=pt(k-1),b=pt(k);const c=b?hv(a,s)+hv(s,b)-hv(a,b):hv(a,s);if(c<best){best=c;at=k}}if(best<1.5)r.splice(at,0,i)});
+  return r}
+function opt0(){
+  const all=STOPS.map((_,i)=>i).filter(i=>!STOPS[i].j1);
+  if(S.crOn){const am=all.filter(i=>STOPS[i].cr),pm=all.filter(i=>!STOPS[i].cr);
+    const a=twoOpt(nn(am,START()),START(),null);const last=STOPS[a[a.length-1]];
+    const b=twoOpt(nn(pm,last),last,END());return a.concat(b)}
+  return twoOpt(nn(all,START()),START(),END());
+}
+const PDA=[16,5,17,3,0,12,13,2,11,4,1,15,7,8,14,6,18,9,10];
+function rMap(){
+  const svg=$('map'),W=600,H=420,pad=30;
+  const pts=[DEPOT,HOME,...STOPS];const la=pts.map(p=>p.lat),lo=pts.map(p=>p.lon);
+  const mnla=Math.min(...la),mxla=Math.max(...la),mnlo=Math.min(...lo),mxlo=Math.max(...lo);
+  const k=Math.min((W-2*pad)/((mxlo-mnlo)*0.7),(H-2*pad)/(mxla-mnla));
+  const X=p=>pad+(p.lon-mnlo)*0.7*k+((W-2*pad)-(mxlo-mnlo)*0.7*k)/2,Y=p=>H-pad-(p.lat-mnla)*k;
+  const ord=S.showPda?PDA:S.route;const seq=[START(),...ord.map(i=>STOPS[i])];if(END())seq.push(END());
+  const line=seq.map(p=>`${X(p).toFixed(1)},${Y(p).toFixed(1)}`).join(' ');
+  const pos={};ord.forEach((s,i)=>pos[s]=i+1);const inR=new Set(ord);
+  svg.innerHTML=`<polyline points="${line}" fill="none" stroke="${S.showPda?'var(--coral)':'var(--deep)'}" stroke-width="3" stroke-linejoin="round" opacity=".85"/>
+  <rect x="${X(DEPOT)-11}" y="${Y(DEPOT)-11}" width="22" height="22" rx="4" fill="var(--coral)"/><text x="${X(DEPOT)+16}" y="${Y(DEPOT)+5}" font-size="14" font-weight="600" fill="currentColor">Dépôt</text>${S.end==='home'||S.start==='home'?`<path d="M${X(HOME)-11} ${Y(HOME)+9}v-10l11-9 11 9v10z" fill="var(--coral)"/><text x="${X(HOME)+16}" y="${Y(HOME)+5}" font-size="14" font-weight="600" fill="currentColor">Domicile</text>`:''}`+
+  STOPS.map((s,i)=>`<circle cx="${X(s)}" cy="${Y(s)}" r="12" opacity="${inR.has(i)?1:.35}" stroke-dasharray="${s.j1?'3 2':''}" fill="${S.status[i]?'#9fb3ab':s.cr?'#e6f5c8':'#fff'}" stroke="#00463c" stroke-width="2"/><text x="${X(s)}" y="${Y(s)+4.5}" text-anchor="middle" font-size="12" font-weight="700" fill="#00463c">${pos[i]||''}</text>`).join('');
+  svg.style.color='var(--ink)';
+}
+function rRoute(){
+  if(!S.route){$('c-import').hidden=false;$('c-route').hidden=true;return}
+  $('c-import').hidden=true;$('c-route').hidden=false;
+  const P=PDA.filter(i=>S.route.includes(i)),kp=len(P),ko=len(S.route);const tot=STOPS.reduce((a,s)=>a+s.c,0),nj=STOPS.filter(s=>s.j1).length,inj=S.route.filter(i=>STOPS[i].j1).length;
+  $('readsum').innerHTML=(S.src==='scan'?`<strong>Chargement scanné : ${tot} colis, ${STOPS.length} arrêts.</strong> Le PDA indique ${tot} colis chargés : tout est scanné.`:`<strong>Lecture de la vidéo : ${STOPS.length} arrêts, ${tot} colis.</strong> Le PDA indique ${tot} colis à faire : tout est lu.`)+` ${STOPS.filter(s=>s.inc).length} adresse incomplète à vérifier. ${nj} arrêts ont une date limite à demain : ${inj} sont sur le chemin et ajoutés, ${nj-inj} ${nj-inj>1?'restent':'reste'} pour demain.`;
+  $('km-pda').textContent=`${kp.toFixed(0)} km`;$('t-pda').textContent=dur(kp,P.length);
+  $('km-opt').textContent=`${ko.toFixed(0)} km`;$('t-opt').textContent=dur(ko,S.route.length);
+  const g=set();$('r-title').textContent=`${(kp-ko).toFixed(0)} km de moins, soit ${eur((kp-ko)*g.co/100*g.gz,2)} de gazole économisé aujourd'hui`;
+  $('cmp-pda').className=S.showPda?'on':'';$('cmp-opt').className=S.showPda?'':'on';
+  rMap();
+  const ord=S.showPda?P:S.route;
+  $('stops').innerHTML=ord.map((i,k)=>{const s=STOPS[i];return `<div class="stop ${S.status[i]?'done':''}"><span class="num">${k+1}</span><span><strong>${esc(s.a)}</strong><br><span class="sub">${S.src==='scan'?'Secteur '+SEC(i):'N° PDA '+(PDA.indexOf(i)+1)} · ${s.c} colis${s.n?' · '+esc(s.n):''}</span></span><span>${s.cr?'<span class="tag">Matin</span>':''}${s.j1?' <span class="tag n">J+1</span>':''}${s.inc?' <span class="tag r">À vérifier</span>':''}${S.status[i]==='ok'?' <span class="tag">Livré</span>':S.status[i]==='abs'?' <span class="tag r">Absent</span>':''}</span></div>`}).join('');
+  const r=S.route.slice().reverse(),t=Math.ceil(r.length/3);
+  $('loadv').hidden=!S.loadOn;$('b-load').textContent=S.loadOn?'Masquer le chargement':'Chargement du camion';
+  const zone=i=>{const k=r.indexOf(i);return k<t?'Fond du camion':k<2*t?'Milieu':'Côté porte'};const last=S.scan&&S.scan[S.scan.length-1];
+  $('loadv').innerHTML=`<div class="chips" style="margin-bottom:10px"><button class="chip" data-lm="scan" aria-pressed="${S.lm!=='pda'}">Scanner avec le téléphone</button><button class="chip" data-lm="pda" aria-pressed="${S.lm==='pda'}">Garder les n° du PDA</button></div>`+(S.lm!=='pda'?`<p class="note" style="margin-top:0">Après le scan PDA, passez l'étiquette devant le téléphone : l'appli lit le nom et l'adresse, puis affiche le numéro d'arrêt à écrire sur le colis et sa place dans le camion.</p><button class="p" id="b-scan" style="width:100%">Scanner une étiquette (${(S.scan||[]).length}/${S.route.length})</button>${last!=null?`<div class="hl"><div class="sub">${esc(STOPS[last].a)}</div><div class="big">Arrêt ${S.route.indexOf(last)+1}</div><div>${zone(last)}</div></div>`:''}`:`<p class="note" style="margin-top:0">Rien ne change le matin : scannez avec le PDA et écrivez son numéro sur le colis, comme d'habitude. Pendant la tournée, l'appli vous dit quel n° PDA prendre à chaque arrêt. Pour ranger, les derniers arrêts au fond, les premiers près de la porte.</p>`)+`<div class="load"><div class="load">${[['Fond du camion',r.slice(0,t)],['Milieu',r.slice(t,2*t)],['Côté porte',r.slice(2*t)]].map(([h,a])=>`<div><h3>${h}</h3>${a.map(i=>`${S.route.indexOf(i)+1}. ${esc(STOPS[i].a.split(',')[0])}`).join('<br>')}</div>`).join('')}</div>`;
+  rRun();
+}
+function rRun(){
+  const b=$('runbox');
+  if(S.run===-1){b.hidden=true;$('go').hidden=false;return}
+  $('go').hidden=true;b.hidden=false;b.className='run';
+  const done=Object.keys(S.status).length;
+  const odo=(t,v,btn)=>`<div class="sub" style="color:var(--lime)">${t}</div><div class="addr">Photo du compteur</div><p style="margin:0">Prenez le compteur en photo : l'appli lit le kilométrage. Corrigez-le si besoin.</p>
+  <div class="row" style="margin-top:12px"><label class="f" style="color:#cfe6dc;text-align:center;place-items:center;border:2px dashed rgba(255,255,255,.35);border-radius:12px;padding:10px;cursor:pointer">Prendre la photo<input type="file" accept="image/*" id="odo-f" style="position:absolute;opacity:0;width:1px;height:1px"></label><label class="f" style="color:#cfe6dc">Kilométrage<input type="number" id="odo-v" value="${v??''}" placeholder="Ex. 84512"></label></div>
+  <p class="note" id="odo-s" style="color:#cfe6dc">${S.odoPic?'Photo enregistrée, kilométrage lu.':'Photo gardée comme preuve pour le gérant.'}</p><div class="acts" style="grid-template-columns:1fr"><button class="a" id="odo-ok">${btn}</button></div>`;
+  if(S.run===-2){b.innerHTML=odo('Avant de partir',S.kmStart,'Valider et démarrer');return}
+  if(S.run>=S.route.length&&S.kmEnd==null){b.innerHTML=odo('Retour au dépôt',null,'Valider et terminer');return}
+  if(S.run>=S.route.length){const real=S.kmEnd-S.kmStart,plan=len(S.route);const ok=Object.values(S.status).filter(v=>v==='ok').length;const col=S.route.filter(i=>S.status[i]==='ok').reduce((a,i)=>a+STOPS[i].c,0);
+    b.innerHTML=`<div class="sub" style="color:var(--lime)">Tournée terminée</div><div class="addr">${ok} arrêts livrés, ${col} colis</div><p style="margin:0">${real} km relevés au compteur (${plan.toFixed(0)} km prévus${real-plan>5?`, soit ${(real-plan).toFixed(0)} km de détour`:''}). Les colis livrés, les km et les 2 photos du compteur sont envoyés au gérant pour le calcul de la marge. Rien à ressaisir.</p><div class="acts" style="grid-template-columns:1fr"><button class="g" id="r-end">Fermer</button></div>`;return}
+  const i=S.route[S.run],s=STOPS[i];
+  b.innerHTML=`<div class="sub" style="color:var(--lime)">Arrêt ${S.run+1} sur ${S.route.length} · ${S.src==='scan'?'secteur':'colis n° PDA'} <b style="font-size:20px;color:#fff">${S.src==='scan'?SEC(i):PDA.indexOf(i)+1}</b> · ${s.c} colis${s.cr?' · créneau du matin':''}</div><div class="addr">${esc(s.a)}</div>${s.n?`<div>${esc(s.n)}</div>`:''}
+  <div style="margin-top:10px"><a href="https://www.google.com/maps/dir/?api=1&destination=${s.lat},${s.lon}" target="_blank" rel="noopener">Itinéraire Google Maps</a> · <a href="https://waze.com/ul?ll=${s.lat},${s.lon}&navigate=yes" target="_blank" rel="noopener">Waze</a></div>
+  <div class="acts"><button class="a" data-st="ok">Livré</button><button class="g" data-st="abs">Absent</button><button class="g" data-st="skip">Plus tard</button></div>
+  <div class="prog"><i style="width:${done/S.route.length*100}%"></i></div><p class="note" style="color:#cfe6dc">Scannez avec votre PDA comme d'habitude. Ici, un seul bouton pour passer à l'arrêt suivant.</p>`;
+}
+function load(src){S.src=src==='scan'?'scan':'video';S.scan=[];S.route=optimize();S.status={};S.run=-1;rRoute();save()}
+$('demo').addEventListener('click',()=>load());
+['f-photo','f-pda'].forEach(id=>$(id).addEventListener('change',e=>{if(e.target.files.length){$('demo').textContent='Lecture du fichier…';setTimeout(()=>{$('demo').textContent='Charger la tournée d\'exemple';load()},700)}}));
+$('f-paste').closest('label').addEventListener('click',e=>{e.preventDefault();S.sc=[];rScan();$('scanbox').scrollIntoView({block:'nearest'})});
+const TOWN=i=>{const p=STOPS[i].a.split(', ');return p[p.length-1].replace(/^\d+\s*/,'')};
+const SEC=i=>{const t=[...new Set(STOPS.map((_,k)=>TOWN(k)))].sort((a,b)=>{const d=x=>{const ks=STOPS.map((_,k)=>k).filter(k=>TOWN(k)===x);return ks.reduce((s,k)=>s+hv(DEPOT,STOPS[k]),0)/ks.length};return d(b)-d(a)});return String.fromCharCode(65+t.indexOf(TOWN(i)))+', '+TOWN(i)};
+const UNITS=STOPS.flatMap((s,i)=>Array(s.c).fill(i));
+function rScan(){const b=$('scanbox');if(!S.sc){b.hidden=true;return}b.hidden=false;const n=S.sc.length,T=UNITS.length,l=S.sc[n-1];
+  b.innerHTML=`<h3>Chargement en cours</h3><p class="note">Le PDA annonce ${T} colis chargés. Scannés avec le téléphone : ${n} sur ${T}.</p>${l!=null?`<div class="hl"><div class="sub">${esc(STOPS[l].a)}</div><div class="big">Secteur ${esc(SEC(l))}</div><div>Rangez-le avec les autres colis de ce secteur.</div></div>`:''}
+  <div class="row" style="margin-top:12px"><button class="p" id="sc-one" ${n>=T?'disabled':''}>Scanner le colis suivant</button><button class="g" id="sc-all" ${n>=T?'disabled':''}>Tout scanner (démo)</button></div>
+  <button class="a" id="sc-end" style="width:100%;margin-top:10px" ${n<T?'disabled style="width:100%;margin-top:10px;opacity:.5"':''}>${n<T?`Encore ${T-n} colis à scanner`:'Tout est chargé : calculer la tournée'}</button>`}
+$('scanbox').addEventListener('click',e=>{const id=e.target.id;const left=UNITS.map((u,k)=>k).filter(k=>!(S.scK||[]).includes(k));
+  if(id==='sc-one'&&left.length){const k=left[Math.floor(Math.random()*left.length)];S.scK=(S.scK||[]).concat(k);S.sc.push(UNITS[k])}
+  else if(id==='sc-all'){S.scK=UNITS.map((u,k)=>k);S.sc=S.sc.concat(left.map(k=>UNITS[k]))}
+  else if(id==='sc-end'&&S.sc.length>=UNITS.length){S.sc=null;S.scK=[];rScan();load('scan');return}
+  else return;rScan();save()});
+$('r-reset').addEventListener('click',()=>{S.route=null;S.run=-1;S.status={};rRoute();save()});
+$('o-cr').addEventListener('change',e=>{S.crOn=e.target.checked;S.route=optimize();rRoute();save()});
+$('o-j1').addEventListener('change',e=>{S.j1=e.target.checked;S.route=optimize();rRoute();save()});
+$('o-start').addEventListener('change',e=>{S.start=e.target.value;S.route=optimize();rRoute();save()});
+$('o-end').addEventListener('change',e=>{S.end=e.target.value;S.route=optimize();rRoute();save()});
+$('o-sh').addEventListener('change',e=>{S.showPda=e.target.checked;rRoute();save()});
+$('b-load').addEventListener('click',()=>{S.loadOn=!S.loadOn;rRoute();save()});
+$('loadv').addEventListener('click',e=>{const m=e.target.dataset.lm;if(m){S.lm=m;rRoute();save();return}
+  if(e.target.id==='b-scan'){S.scan=S.scan||[];const left=S.route.filter(i=>!S.scan.includes(i));if(!left.length)return;S.scan.push(left[Math.floor(Math.random()*left.length)]);rRoute();save()}});
+$('go').addEventListener('click',()=>{S.run=-2;S.kmStart=null;S.kmEnd=null;S.odoPic=0;S.showPda=false;$('o-sh').checked=false;rRoute();$('runbox').scrollIntoView({block:'nearest'});save()});
+$('runbox').addEventListener('change',e=>{if(e.target.id==='odo-f'&&e.target.files.length){S.odoPic=1;$('odo-s').textContent='Lecture de la photo…';
+  setTimeout(()=>{$('odo-v').value=S.run===-2?84512:84512+Math.round(len(S.route))+3;$('odo-s').textContent='Photo enregistrée, kilométrage lu. Vérifiez le chiffre.'},600)}});
+$('runbox').addEventListener('click',e=>{const st=e.target.dataset.st;
+  if(e.target.id==='r-end'){S.run=-1;rRoute();save();return}
+  if(e.target.id==='odo-ok'){const v=+$('odo-v').value;if(!v){$('odo-s').textContent='Indiquez le kilométrage ou prenez la photo.';return}
+    if(S.run===-2){S.kmStart=v;S.run=0}else{if(v<S.kmStart){$('odo-s').textContent='Le kilométrage d\'arrivée doit être plus grand que celui du départ ('+S.kmStart+').';return}S.kmEnd=v;
+      const col=S.route.filter(i=>S.status[i]==='ok').reduce((a,i)=>a+STOPS[i].c,0);S.lastRun={km:v-S.kmStart,col};rTours()}
+    S.odoPic=0;rRoute();save();return}
+  if(!st)return;const i=S.route[S.run];
+  if(st==='skip'){S.route.splice(S.run,1);S.route.push(i)}else{S.status[i]=st;S.run++}
+  while(S.run<S.route.length&&S.status[S.route[S.run]])S.run++;
+  rRoute();save()});
+
+/* ---------- Marché ---------- */
+const ICON={soc:'<path d="M4 20V8l8-4 8 4v12M9 20v-6h6v6" fill="none" stroke="#00463c" stroke-width="2"/>',veh:'<rect x="2" y="7" width="12" height="9" rx="1.5" fill="#00463c"/><path d="M14 9.5h4.5l3 3.5v3H14z" fill="#ff6f59"/><circle cx="6" cy="17.5" r="2" fill="#00463c"/><circle cx="18" cy="17.5" r="2" fill="#00463c"/>',mat:'<path d="M5 8h14l-1.5 12h-11z" fill="#00463c"/><path d="M9 8a3 3 0 0 1 6 0" fill="none" stroke="#00463c" stroke-width="2"/>',run:'<path d="M3 12h13M12 6l6 6-6 6" fill="none" stroke="#00463c" stroke-width="2.5"/>'};
+const MT=[['courses','Courses express'],['cam','Camions dispo'],['vente','À vendre']];
+const CAM0=[{t:'Renault Master 20 m³ · avec hayon',o:'both',where:'Montmélian',when:'Aujourd\'hui, toute la journée',p:95,pc:260,by:'Transports Savoie Express'},{t:'Fiat Ducato 13 m³',o:'loc',where:'Chambéry (Bissy)',when:'Demain',p:80,by:'MB Logistique 73'},{t:'Citroën Jumper 12 m³ + chauffeur',o:'drv',where:'Pontcharra',when:'Samedi',pc:220,by:'Garage Grésivaudan Livraisons'}];
+const OFR={loc:'À louer',drv:'Avec chauffeur pour livrer',both:'À louer ou avec chauffeur'};
+const MF={cam:[['all','Tous'],['loc','À louer'],['drv','Avec chauffeur']],courses:[['all','Toutes'],['open','Disponibles'],['mine','Les miennes']],vente:[['all','Tout'],['soc','Sociétés'],['veh','Véhicules'],['mat','Matériel']]};
+function rMarket(){
+  $('mtab').innerHTML=MT.map(([k,l])=>`<button class="chip" data-mt="${k}" aria-pressed="${S.mtab===k}">${l}</button>`).join('');
+  $('mf').innerHTML=MF[S.mtab].map(([k,l])=>`<button class="chip" data-mf="${k}" aria-pressed="${S.mf===k}">${l}</button>`).join('');
+  const C=S.mtab==='courses';
+  $('m-h').textContent=C?'Courses express':'Annonces';$('p-h').textContent=C?'Publier une course':'Publier une annonce';
+  if(C){const L=S.courses.map((c,i)=>[c,i]).filter(([c])=>S.mf==='all'||(S.mf==='open'?c.s==='open':c.s==='mine'||c.s==='taken'));
+    $('mlist').innerHTML=L.map(([c,i])=>`<div class="ad"><span class="pic"><svg width="30" height="30" viewBox="0 0 24 24">${ICON.run}</svg></span><span><strong>${esc(c.f)} → ${esc(c.to)}</strong><br><span class="sub">${esc(c.w)} · ${esc(c.v)} · ${esc(c.by)}</span></span><span><div class="price">${eur(+c.p)}</div>${c.s==='open'?`<button class="p sm" data-take="${i}">Prendre</button>`:c.s==='taken'?'<span class="tag">Acceptée</span>':'<span class="tag n">Publiée</span>'}</span></div>`).join('')||'<p class="note">Aucune course.</p>';
+    $('pform').innerHTML=`<label class="f">Départ<input id="pc-f" required placeholder="Ville ou adresse"></label><label class="f">Arrivée<input id="pc-t" required placeholder="Ville ou adresse"></label><div class="row"><label class="f">Quand<input id="pc-w" required placeholder="Demain 10:00"></label><label class="f">Prix proposé (€)<input id="pc-p" type="number" required></label></div><label class="f">Chargement<input id="pc-v" placeholder="Ex. 2 palettes, 30 colis"></label><button class="p">Publier la course</button><p class="note" style="margin:0">Les sociétés inscrites près du départ sont prévenues.</p>`;
+  }else if(S.mtab==='cam'){const L=(S.cams||(S.cams=JSON.parse(JSON.stringify(CAM0)))).map((c,i)=>[c,i]).filter(([c])=>S.mf==='all'||c.o===S.mf||c.o==='both');
+    $('m-h').textContent='Camions disponibles';$('p-h').textContent='Proposer mon camion';
+    $('mlist').innerHTML=`<p class="note" style="margin:0 0 6px">Un camion qui ne roule pas ? Proposez-le ici : à louer, ou avec un chauffeur pour livrer.</p>`+L.map(([c,i])=>`<div class="ad"><span class="pic"><svg width="30" height="30" viewBox="0 0 24 24">${ICON.veh}</svg></span><span><strong>${esc(c.t)}</strong><br><span class="sub">${esc(c.where)} · ${esc(c.when)} · ${esc(c.by)}</span><br><span class="tag n">${OFR[c.o]}</span></span><span>${c.o!=='drv'?`<div class="price">${eur(+c.p)}<small class="sub">/jour</small></div>`:''}${c.o!=='loc'?`<div class="sub" style="text-align:right">avec chauffeur ${eur(+c.pc)}/jour</div>`:''}${c.mine?(c.rented?'<span class="tag">Loué · facturé</span>':`<button class="g sm" data-camrent="${i}">Marquer comme loué</button>`):c.res?'<span class="tag">Demande envoyée</span>':`<button class="p sm" data-cam="${i}">Réserver</button>`}</span></div>`).join('')||'<p class="note">Aucun camion pour ce filtre.</p>';
+    $('pform').innerHTML=`<label class="f">Véhicule<input id="cm-t" required placeholder="Ex. Renault Master 20 m³"></label><label class="f">Je le propose<select id="cm-o"><option value="loc">À louer</option><option value="drv">Avec chauffeur pour livrer</option><option value="both">Les deux</option></select></label><div class="row"><label class="f">Où<input id="cm-w" required placeholder="Ex. Chambéry"></label><label class="f">Quand<input id="cm-d" required placeholder="Ex. Samedi"></label></div><div class="row"><label class="f">Prix location (€/jour)<input id="cm-p" type="number"></label><label class="f">Prix avec chauffeur (€/jour)<input id="cm-pc" type="number"></label></div><button class="p">Publier</button>`;
+  }else{const L=S.ads.filter(a=>S.mf==='all'||a.k===S.mf);
+    $('mlist').innerHTML=L.map(a=>`<div class="ad"><span class="pic"><svg width="30" height="30" viewBox="0 0 24 24">${ICON[a.ic]}</svg></span><span><strong>${esc(a.t)}</strong><br><span class="sub">${esc(a.d)}</span></span><span><div class="price">${eur(+a.p)}</div><button class="g sm" data-ct2="${esc(a.t)}">Contacter</button></span></div>`).join('')||'<p class="note">Aucune annonce.</p>';
+    $('pform').innerHTML=`<label class="f">Catégorie<select id="pa-k"><option value="veh">Véhicule</option><option value="mat">Matériel</option><option value="soc">Société ou tournées</option></select></label><label class="f">Titre<input id="pa-t" required placeholder="Ex. Renault Master 2022"></label><label class="f">Détails<input id="pa-d" placeholder="Kilométrage, état, ville"></label><label class="f">Prix (€)<input id="pa-p" type="number" required></label><button class="p">Publier l'annonce</button>`;
+  }
+}
+$('pform').addEventListener('submit',e=>{e.preventDefault();
+  if(S.mtab==='cam'){(S.cams=S.cams||JSON.parse(JSON.stringify(CAM0))).unshift({t:$('cm-t').value,o:$('cm-o').value,where:$('cm-w').value,when:$('cm-d').value,p:+$('cm-p').value||0,pc:+$('cm-pc').value||0,by:'ALD Livraison',mine:1})}
+  else if(S.mtab==='courses'){S.courses.unshift({f:$('pc-f').value,to:$('pc-t').value,w:$('pc-w').value,v:$('pc-v').value||'—',p:+$('pc-p').value,by:'ALD Livraison',s:'mine'})}
+  else{const k=$('pa-k').value;S.ads.unshift({k,t:$('pa-t').value,d:$('pa-d').value||'',p:+$('pa-p').value,by:'ALD Livraison',ic:k})}
+  S.mf='all';rMarket();save()});
+
+/* ---------- Espace Patron : 6 ajouts ---------- */
+const GT=[['marge','Marge et gazole'],['live','En direct'],['plan','Planning'],['veh','Véhicules'],['fact','Contrôle facture'],['mois','Mois'],['docs','Documents'],['equipe','Classement et primes'],['msg','Messages'],['aide','Juridique et paie']];
+const DRV=['Karim','Julie','Mehdi','Sarah','Thomas','Inès'];
+const DAYS=['Lun','Mar','Mer','Jeu','Ven','Sam'];
+const TODAY=new Date();const dd=(y,m,d)=>new Date(y,m-1,d);const fd=d=>d.toLocaleDateString('fr-FR');
+const days=d=>Math.round((d-TODAY)/864e5);
+const due=d=>{const n=days(d);return n<0?`<span class="tag r">Dépassé depuis ${-n} j</span>`:n<=30?`<span class="tag r">Dans ${n} j</span>`:n<=60?`<span class="tag n">Dans ${n} j</span>`:`<span class="tag">OK</span>`};
+const Y=TODAY.getFullYear();
+const G0={gtab:'marge',clock:11.5,
+  live:[{d:'Karim',done:92,tot:150,h0:7.75,late:0},{d:'Julie',done:61,tot:135,h0:8,late:0},{d:'Mehdi',done:38,tot:125,h0:8.25,late:0},{d:'Sarah',done:55,tot:115,h0:7.5,late:0},{d:'Thomas',done:40,tot:98,h0:8,late:0}],
+  plan:null,
+  veh:[{n:'Renault Master 20 m³',im:'FX-218-KL',km:98400,ct:dd(Y+1,1,14),as:dd(Y+1,3,31),ent:100000},{n:'Renault Master 12 m³',im:'GA-547-PT',km:61200,ct:dd(Y+1,6,2),as:dd(Y+1,3,31),ent:60000},{n:'Fiat Ducato 13 m³',im:'FB-903-RS',km:142900,ct:dd(Y,12,28),as:dd(Y+1,1,15),ent:150000},{n:'Peugeot Boxer 12 m³',im:'GD-112-HN',km:35800,ct:dd(Y+2,4,20),as:dd(Y+1,1,15),ent:40000},{n:'Citroën Jumper 12 m³',im:'FE-660-AZ',km:118300,ct:dd(Y+1,2,8),as:dd(Y,12,24),ent:120000}],
+  docs:[['Karim',[['Permis B',dd(Y+9,5,3)],['Contrat CDI',null],['Visite médicale',dd(Y+1,1,10)]]],['Julie',[['Permis B',dd(Y+4,2,1)],['Contrat CDD',dd(Y+1,1,31)],['Visite médicale',dd(Y+1,9,1)]]],['Mehdi',[['Permis B',dd(Y,12,30)],['Contrat CDI',null],['Visite médicale',dd(Y+2,3,1)]]],['Sarah',[['Permis B',dd(Y+11,7,9)],['Contrat CDI',null],['Visite médicale',dd(Y,11,30)]]],['Thomas',[['Permis B',dd(Y+6,10,2)],['Contrat CDD',dd(Y+1,3,31)],['Visite médicale',dd(Y+1,6,15)]]]],
+  fact:null};
+let G=JSON.parse(JSON.stringify(G0),(k,v)=>typeof v==='string'&&/^\d{4}-\d\d-\d\dT/.test(v)?new Date(v):v);
+try{const g=JSON.parse(localStorage.getItem('lmd-patron-v1'),(k,v)=>typeof v==='string'&&/^\d{4}-\d\d-\d\dT/.test(v)?new Date(v):v);if(g)G={...G,...g}}catch(e){}
+const gsave=()=>{try{localStorage.setItem('lmd-patron-v1',JSON.stringify(G))}catch(e){}};
+if(!G.plan)G.plan=S.tours.map((t,i)=>DAYS.map((_,j)=>j===5&&i>2?'—':(j===2&&i===1?'Inès':DRV[i%5])));
+const monday=()=>{const d=new Date(TODAY);const w=(d.getDay()+6)%7;d.setDate(d.getDate()-w+7);d.setHours(0,0,0,0);return d};
+const ymd=d=>`${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}`;
+function weekOf(drv){const m=monday();const out=[];DAYS.forEach((dn,j)=>{const day=new Date(m);day.setDate(m.getDate()+j);const i=G.plan.findIndex(r=>r[j]===drv);out.push({dn,day,tour:i>=0?S.tours[i]?.n:null})});return out}
+const gcal=(drv,w)=>`https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent('Tournée '+w.tour)}&dates=${ymd(w.day)}T073000/${ymd(w.day)}T173000&ctz=Europe/Paris&details=${encodeURIComponent('Planning LastMile Dock · '+drv)}`;
+function ics(drv,only){const ws=weekOf(drv).filter((w,j)=>w.tour&&(only==null||j===only));return ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//LastMile Dock//Planning//FR',...ws.flatMap(w=>['BEGIN:VEVENT',`UID:${ymd(w.day)}-${drv}@lastmiledock`,`DTSTAMP:${ymd(TODAY)}T000000Z`,`DTSTART;TZID=Europe/Paris:${ymd(w.day)}T073000`,`DTEND;TZID=Europe/Paris:${ymd(w.day)}T173000`,`SUMMARY:Tournée ${w.tour}`,'END:VEVENT']),'END:VCALENDAR'].join('\r\n')}
+function weekBox(drv,mine){const ws=weekOf(drv);return `${ws.map(w=>`<div class="li"><span><strong>${w.dn} ${w.day.toLocaleDateString('fr-FR',{day:'numeric',month:'long'})}</strong><br><span class="sub">${w.tour?`${esc(w.tour)} · 7h30 à 17h30`:'Repos'}</span></span>${w.tour?`<button class="g sm" data-ics="${esc(drv)}" data-day="${ws.indexOf(w)}">Ajouter à mon agenda</button>`:'<span></span>'}</div>`).join('')}
+  <div class="row" style="margin-top:10px"><button class="p sm" data-ics="${esc(drv)}">Toute la semaine dans mon agenda</button>${mine?'':`<button class="g sm" data-plsms="${esc(drv)}">Envoyer à ${esc(drv)}</button>`}</div>`}
+const DOCS_C=[['vitale','Carte Vitale',0],['cni','Carte d\'identité',1],['rib','RIB',0],['permis','Permis de conduire',1]];
+const dz=d=>{G.dd=G.dd||{};G.dd[d]=G.dd[d]||{};return G.dd[d]};
+if(!G.dd){G.dd={Karim:{vitale:{f:'vitale.jpg',at:'02/12/2026'},cni:{f:'cni.jpg',at:'02/12/2026',exp:'2031-04-12'},rib:{f:'rib.pdf',at:'02/12/2026'},permis:{f:'permis.jpg',at:'02/12/2026',exp:'2035-05-03'},contrat:{t:'CDI',f:'contrat-karim.pdf',at:'01/12/2026',seen:'01/12/2026'}},Julie:{cni:{f:'cni.jpg',at:'05/12/2026',exp:'2027-01-20'},contrat:{t:'CDD',f:'contrat-julie.pdf',at:'03/12/2026',end:'2027-01-31'}}}}
+const fileBtn=(lab,attr)=>`<label class="g sm" style="display:grid;place-items:center;border-radius:12px;cursor:pointer;font-weight:600;padding:0 12px;min-height:40px">${lab}<input type="file" ${attr} accept="image/*,.pdf" style="position:absolute;opacity:0;width:1px;height:1px"></label>`;
+const expTag=x=>x&&x.exp?` · fin ${fd(new Date(x.exp))} ${due(new Date(x.exp))}`:'';
+function rCDocs(){const me=G.me||'Karim',z=dz(me),c=z.contrat;const n=DOCS_C.filter(([k])=>z[k]).length;
+  $('c-docs').innerHTML=`<div class="hd"><h2>Mes documents</h2><span class="sp"></span><span class="sub">${n} sur ${DOCS_C.length} déposés</span></div>
+  ${DOCS_C.map(([k,l,e])=>{const x=z[k];return `<div class="li"><span><strong>${l}</strong><br><span class="sub">${x?`Déposé le ${esc(x.at)}${expTag(x)}`:'<span class="tag r">À déposer</span>'}</span></span>${fileBtn(x?'Remplacer':'Prendre en photo',`data-cdoc="${k}" capture="environment"`)}</div>`}).join('')}
+  ${(()=>{const P=Object.entries((G.pay||{})[me]||{}).sort((a,b)=>b[0].localeCompare(a[0]));return `<div class="li"><span><strong>Mes fiches de paie</strong><br>${P.length?P.map(([k,x])=>`<span class="sub">${mlab(k)}</span> ${x.seen?'<span class="tag n">Lue</span>':'<span class="tag">Nouvelle</span>'} <button class="g sm" data-payread="${k}" style="min-height:32px">Ouvrir</button>`).join('<br>'):'<span class="sub">Aucune fiche pour le moment</span>'}</span><span></span></div>`})()}
+  <div class="li"><span><strong>Mon contrat de travail</strong><br><span class="sub">${c?`${esc(c.t)} déposé par le gérant le ${esc(c.at)}${c.end?` · fin ${fd(new Date(c.end))}`:''}`:'Pas encore déposé par le gérant'}</span></span>${c?`<button class="${c.seen?'g':'p'} sm" data-cread="1">${c.seen?'Relire':'Lire (nouveau)'}</button>`:'<span></span>'}</div>
+  <p class="note">Vos documents ne sont visibles que par vous et le gérant de votre société. Ils sont chiffrés et vous pouvez les supprimer à tout moment.</p>`}
+const now=()=>new Date().toLocaleString('fr-FR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
+if(!G.msgs)G.msgs={Karim:[{f:'g',t:'Karim, demain tu prends aussi les 6 colis de La Ravoire, ils sont au quai 2.',at:'19/12 18:02'},{f:'c',t:'Ok chef, c\'est noté.',at:'19/12 18:10'}],Julie:[{f:'c',t:'Le portail du 12 rue des Lilas est cassé, j\'ai laissé un avis.',at:'19/12 14:31'}]};
+if(!G.frais)G.frais=[{d:'Karim',ty:'Gazole',e:82.4,at:'18/12 07:12'},{d:'Mehdi',ty:'Péage',e:6.9,at:'18/12 16:40'},{d:'Julie',ty:'Gazole',e:76.1,at:'19/12 07:05'},{d:'Sarah',ty:'Parking',e:3.5,at:'19/12 11:20'}];
+if(!G.checks)G.checks=[{d:'Karim',v:0,at:'20/12 07:31',ok:1,note:''},{d:'Julie',v:2,at:'20/12 07:40',ok:0,note:'Rayure porte latérale droite'}];
+const box=(id,h,body)=>`<div class="box" id="${id}" style="margin-bottom:20px"><h2>${h}</h2>${body}</div>`;
+function rCExtra(){const me=G.me||'Karim';const M=G.msgs[me]||[];const F=G.frais.filter(f=>f.d===me);const tot=F.reduce((a,f)=>a+f.e,0);
+  const lastC=G.checks.filter(c=>c.d===me).slice(-1)[0];
+  $('c-extra').innerHTML=
+  box('c-check','Check du camion au départ',`<p class="note" style="margin:4px 0 10px">Avant de partir : 4 photos et quelques cases. En cas de rayure, on sait qui l'a faite et quand.</p>
+   <label class="f">Mon camion<select id="ck-v">${G.veh.map((v,i)=>`<option value="${i}">${esc(v.n)} · ${esc(v.im)}</option>`).join('')}</select></label>
+   <div class="row" style="margin-top:8px">${['Avant','Arrière','Côté gauche','Côté droit'].map(x=>`<label class="g sm" style="display:grid;place-items:center;border-radius:12px;cursor:pointer;font-weight:600;min-height:44px">Photo ${x}<input type="file" accept="image/*" capture="environment" data-ckph style="position:absolute;opacity:0;width:1px;height:1px"></label>`).join('')}</div>
+   <div class="opt">${['Pneus','Feux','Propreté','Carrosserie'].map(x=>`<label><input type="checkbox" data-ckok checked> ${x} OK</label>`).join('')}</div>
+   <label class="f">Dégât ou remarque<input id="ck-note" placeholder="Ex. rayure aile avant gauche"></label>
+   <button class="p" id="ck-send" style="margin-top:10px;width:100%">Valider le check</button>${lastC?`<p class="note">Dernier check : ${esc(lastC.at)}${lastC.ok?' · tout est OK':` · signalé : ${esc(lastC.note)}`}</p>`:''}`)+
+  box('c-frais','Frais et carburant',`<p class="note" style="margin:4px 0 10px">Prenez le ticket en photo : il part directement chez le gérant et dans le calcul de la marge.</p>
+   <div class="row"><label class="f">Type<select id="fr-t"><option>Gazole</option><option>Péage</option><option>Parking</option><option>Autre</option></select></label><label class="f">Montant (€)<input id="fr-e" type="number" step="0.01" inputmode="decimal"></label></div>
+   <div class="row" style="margin-top:8px"><label class="g sm" style="display:grid;place-items:center;border-radius:12px;cursor:pointer;font-weight:600;min-height:44px">Photo du ticket<input type="file" accept="image/*" capture="environment" id="fr-ph" style="position:absolute;opacity:0;width:1px;height:1px"></label><button class="p" id="fr-add">Envoyer</button></div>
+   ${F.length?`<div style="margin-top:10px">${F.slice(-4).reverse().map(f=>`<div class="li"><span>${esc(f.ty)} · ${esc(f.at)}</span><b>${eur(f.e,2)}</b></div>`).join('')}<p class="note">Total déclaré : ${eur(tot,2)}</p></div>`:''}`)+
+  box('c-msg','Messages avec le gérant',`<div style="display:grid;gap:6px;margin:8px 0">${M.map(m=>`<div style="justify-self:${m.f==='c'?'end':'start'};max-width:85%;background:${m.f==='c'?'var(--deep)':'var(--bg)'};color:${m.f==='c'?'#fff':'var(--ink)'};border:1px solid var(--line);border-radius:14px;padding:8px 12px"><div>${esc(m.t)}</div><div class="sub" style="color:inherit;opacity:.7;font-size:12px">${m.f==='c'?'Moi':'Gérant'} · ${esc(m.at)}</div></div>`).join('')||'<p class="note">Aucun message.</p>'}</div>
+   <div class="row" style="grid-template-columns:minmax(0,1fr) auto"><input id="cm-msg" placeholder="Écrire au gérant"><button class="p" data-send="c">Envoyer</button></div>`)}
+function vEquipe(){return vEquipe0()+`<div class="box" style="margin-top:20px"><div class="hd"><h2>Relevé d'heures de la semaine</h2><span class="sp"></span><span class="sub">Pointées depuis l'appli</span></div>${DRV.map(n=>`<div class="li"><span><strong>${esc(n)}</strong><br><span class="sub">${(G.hours[n]||[]).map(r=>`${r[0]} ${r[1]}→${r[2]||'…'}`).join(' · ')||'Aucun pointage'}</span></span><b>${hfmt(wk(n))}</b></div>`).join('')}</div><div class="box" style="margin-top:20px"><div class="hd"><h2>Accueil des nouveaux chauffeurs</h2></div>${DRV.map(n=>{const o=(G.onb[n]||[]).length;return `<div class="li"><span><strong>${esc(n)}</strong><br><span class="sub">${o}/${RULES.length} tutos et consignes validés</span></span>${o>=RULES.length?'<span class="tag">Prêt</span>':'<span class="tag r">À terminer</span>'}</div>`}).join('')}<p class="note">Tutos vidéo, règles de la société et consignes du dépôt, à valider dans l'appli avant la première tournée.</p></div>`}
+function vEquipe0(){const B=G.prime||{seuil:97,montant:100};const D=[['Karim',3120,98.6,1,0],['Julie',2790,97.4,4,1],['Mehdi',2540,95.1,9,3],['Sarah',2380,98.9,0,0],['Thomas',2010,96.2,6,2]].map(([n,l,r,a,rt])=>({n,l,r,a,rt,sc:Math.round(r*.8+Math.max(0,20-a-rt*2))}));D.sort((a,b)=>b.sc-a.sc);
+  return `<div class="box"><div class="hd"><h2>Classement et primes</h2><span class="sp"></span><span class="sub">Ce mois-ci</span></div>
+  ${D.map((d,i)=>`<div class="li"><span><strong>${i+1}. ${esc(d.n)}</strong><br><span class="sub">${d.l.toLocaleString('fr-FR')} colis · ${d.r.toLocaleString('fr-FR')} % livrés du premier coup · ${d.a} avis de passage · ${d.rt} retards</span></span><span style="text-align:right"><b>${d.sc}/100</b><br>${d.r>=B.seuil?`<span class="tag">Prime ${eur(B.montant)}</span>`:'<span class="tag n">Pas de prime</span>'}</span></div>`).join('')}
+  <div class="row" style="margin-top:12px"><label class="f">Prime si livrés du premier coup ≥ (%)<input type="number" step="0.1" id="pr-s" value="${B.seuil}"></label><label class="f">Montant de la prime (€)<input type="number" id="pr-m" value="${B.montant}"></label></div>
+  <p class="note">Total des primes ce mois : ${eur(D.filter(d=>d.r>=B.seuil).length*B.montant)}. Chiffres d'exemple ; dans l'appli finale ils viennent des « Livré » et « Absent » des chauffeurs.</p></div>`}
+function vMsg(){const who=G.mto||'Karim';const M=G.msgs[who]||[];M.forEach(m=>m.read=1);
+  return `<div class="box"><div class="hd"><h2>Messages</h2><span class="sp"></span><span class="sub">Tout l'historique au même endroit</span></div>
+  <div class="chips">${DRV.map(d=>{const n=(G.msgs[d]||[]).filter(m=>m.f==='c'&&!m.read).length;return `<button class="chip" data-mto="${d}" aria-pressed="${d===who}">${d}${n?` (${n})`:''}</button>`}).join('')}<button class="chip" data-mto="__all">Message à tous</button></div>
+  <div style="display:grid;gap:6px;margin:12px 0">${who==='__all'?'<p class="note">Le message part à tous les chauffeurs.</p>':M.map(m=>`<div style="justify-self:${m.f==='g'?'end':'start'};max-width:85%;background:${m.f==='g'?'var(--deep)':'var(--bg)'};color:${m.f==='g'?'#fff':'var(--ink)'};border:1px solid var(--line);border-radius:14px;padding:8px 12px"><div>${esc(m.t)}</div><div class="sub" style="color:inherit;opacity:.7;font-size:12px">${m.f==='g'?'Moi':esc(who)} · ${esc(m.at)}</div></div>`).join('')||'<p class="note">Aucun message.</p>'}</div>
+  <div class="row" style="grid-template-columns:minmax(0,1fr) auto"><input id="gm-msg" placeholder="Écrire ${who==='__all'?'à tous':'à '+esc(who)}"><button class="p" data-send="g">Envoyer</button></div></div>`}
+if(!G.notes)G.notes=[{a:'12 rue des Lilas, Chambéry',portail:'4521',inter:'',porte:'',dep:'Garage ouvert',note:'Chien gentil',by:'Julie',at:'18/12'},{a:'Résidence Les Érables, Bât. B, La Motte-Servolex',portail:'',inter:'Sonner DURAND (n° 23)',porte:'Bât. B, 2e gauche',dep:'',note:'Ascenseur souvent en panne',by:'Karim',at:'19/12'}];
+function rCNotes(){const q=G.nq||'';const L=G.notes.map((n,i)=>[n,i]).filter(([n])=>!q||(n.a+' '+n.note).toLowerCase().includes(q.toLowerCase()));const ed=G.ned;const e=ed!=null&&ed>=0?G.notes[ed]:{};
+  const inp=(k,l,ph)=>`<label class="f">${l}<input data-nf="${k}" value="${esc(ed!=null?(e[k]||''):'')}" placeholder="${ph}"></label>`;
+  $('c-notes').innerHTML=`<div class="hd"><h2>Codes et consignes des adresses</h2><span class="sp"></span><button class="p sm" data-nadd="1">Ajouter une adresse</button></div>
+  <p class="note" style="margin:0 0 8px">Code portail, interphone, où déposer : ils réapparaissent tout seuls quand une tournée passe à l'adresse, pour tous les chauffeurs de la société.</p>
+  ${ed!=null?`<div style="background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:10px"><div class="row">${inp('a','Adresse','Ex. 12 rue des Lilas, Chambéry')}${inp('portail','Code portail','Ex. 1234B')}${inp('inter','Interphone','Ex. sonner DURAND')}${inp('porte','Porte / bâtiment','Ex. Bât. B, 2e')}${inp('dep','Où déposer','Ex. garage, voisin')}${inp('note','Autre consigne','Ex. chien')}</div><label class="g sm" style="display:grid;place-items:center;border-radius:12px;cursor:pointer;font-weight:600;min-height:44px;margin-top:8px">Photo du portail ou de l'entrée<input type="file" accept="image/*" capture="environment" style="position:absolute;opacity:0;width:1px;height:1px"></label><div class="row" style="margin-top:8px"><button class="g" data-ncancel="1">Annuler</button><button class="p" data-nsave="1">Enregistrer</button></div></div>`:''}
+  <input id="n-q" placeholder="Chercher une adresse" value="${esc(q)}">
+  ${L.map(([n,i])=>`<div class="li"><span><strong>${esc(n.a)}</strong><br><span class="sub">${esc([n.portail&&'Portail '+n.portail,n.inter&&'Interphone : '+n.inter,n.porte,n.dep&&'Déposer : '+n.dep,n.note].filter(Boolean).join(' · '))}</span><br><span class="sub">Noté par ${esc(n.by)} le ${esc(n.at)}</span></span><button class="g sm" data-nedit="${i}">Modifier</button></div>`).join('')||'<p class="note">Aucune adresse.</p>'}`}
+const ALERTS=[{lvl:'r',t:'Neige au-dessus de 700 m ce matin',d:'Tournées Albertville et Montmélian : chaînes ou chaussettes à bord. Col du Granier : équipements obligatoires.',tours:[3,4]},{lvl:'n',t:'Bouchon A41 sortie Chambéry centre (7h30-9h)',d:'Prévoir 20 minutes de plus pour rejoindre la tournée Chambéry centre.',tours:[0]}];
+const RULES=[['video','Vidéo : filmer la liste du PDA (1 min)'],['video2','Vidéo : charger le camion avec les numéros (1 min)'],['regles','Règles de la société : tenue, téléphone, sécurité, horaires'],['depot','Consignes du dépôt : quai, horaires de chargement, retours du soir'],['vehicule','Le camion : check du matin, carburant, accident (constat)']];
+if(!G.hours)G.hours={Karim:[['Lun','07:28','16:52'],['Mar','07:31','17:05'],['Mer','07:25','16:40']],Julie:[['Lun','07:45','17:20'],['Mar','07:50','17:35']],Mehdi:[['Lun','08:02','18:10']]};
+if(!G.conges)G.conges=[{d:'Julie',du:'2027-01-05',au:'2027-01-07',m:'Congés payés',s:'att'}];
+if(!G.onb)G.onb={Karim:RULES.map(r=>r[0]),Julie:RULES.map(r=>r[0]),Mehdi:['video','regles'],Sarah:RULES.map(r=>r[0]),Thomas:RULES.map(r=>r[0]),'Inès':[]};
+if(!G.pv)G.pv=[];
+const hmin=t=>{const [h,m]=t.split(':').map(Number);return h*60+m};const hfmt=m=>`${Math.floor(m/60)} h ${String(m%60).padStart(2,'0')}`;
+const wk=n=>(G.hours[n]||[]).filter(r=>r[2]).reduce((a,r)=>a+hmin(r[2])-hmin(r[1]),0);
+const todayD=()=>DAYS[(TODAY.getDay()+6)%7]||'Dim';
+function rCTop(){const me=G.me||'Karim';const iT=G.plan.findIndex(r=>r[(TODAY.getDay()+6)%7]===me);const A=ALERTS.filter(a=>a.tours.includes(iT>=0?iT:0));const H=G.hours[me]||[];const td=H.find(r=>r[0]===todayD());const O=G.onb[me]||[];const C=G.conges.filter(c=>c.d===me);
+  $('c-top').innerHTML=(A.length?A.map(a=>`<div class="hl" style="margin:0 0 12px;${a.lvl==='r'?'background:var(--coral);color:#1a0a06':''}"><b>Alerte du matin : ${esc(a.t)}</b><br>${esc(a.d)}</div>`).join(''):'')+
+  (O.length<RULES.length?box('c-onb',`Bienvenue ! À voir avant ta première tournée (${O.length}/${RULES.length})`,`<div class="prog" style="background:var(--line)"><i style="width:${O.length/RULES.length*100}%;background:var(--deep)"></i></div>${RULES.map(([k,l])=>`<div class="li"><span>${O.includes(k)?'✓ ':''}${esc(l)}</span>${O.includes(k)?'<span class="tag">Vu</span>':`<button class="g sm" data-onb="${k}">${k.startsWith('video')?'Regarder':'Lire'}</button>`}</div>`).join('')}`):'')+
+  box('c-hours','Mes heures',`<div class="row"><button class="p" data-punch="in" ${td?'disabled':''}>${td?`Début pointé à ${td[1]}`:'Pointer le début'}</button><button class="a" data-punch="out" ${!td||td[2]?'disabled':''}>${td&&td[2]?`Fin pointée à ${td[2]}`:'Pointer la fin'}</button></div>
+   ${H.map(r=>`<div class="li"><span>${r[0]} · ${r[1]} → ${r[2]||'en cours'}</span><b>${r[2]?hfmt(hmin(r[2])-hmin(r[1])):''}</b></div>`).join('')}<p class="note">Total de la semaine : <b>${hfmt(wk(me))}</b>. Utile pour la paie et en cas de contrôle.</p>`)+
+  box('c-conges','Demander des congés',`<div class="row"><label class="f">Du<input type="date" id="cg-du"></label><label class="f">Au<input type="date" id="cg-au"></label></div><label class="f" style="margin-top:8px">Motif<select id="cg-m"><option>Congés payés</option><option>Récupération</option><option>Sans solde</option><option>Événement familial</option></select></label><button class="p" data-cgask="1" style="margin-top:8px;width:100%">Envoyer la demande</button>
+   ${C.map(c=>`<div class="li"><span>${fd(new Date(c.du))} → ${fd(new Date(c.au))} · ${esc(c.m)}</span>${c.s==='ok'?'<span class="tag">Acceptée</span>':c.s==='no'?'<span class="tag r">Refusée</span>':'<span class="tag n">En attente</span>'}</div>`).join('')}`)}
+function invText(v){return `FACTURE N° ${v.n}
+Date : ${v.at}
+
+Émetteur : ALD Livraison (SIRET à compléter, TVA intracom. à compléter)
+Client : ${v.to}
+
+${v.lib}
+Montant HT : ${eur(v.ht,2)}
+TVA 20 % : ${eur(v.ht*.2,2)}
+Montant TTC : ${eur(v.ht*1.2,2)}
+
+Paiement à 30 jours. Pénalités de retard : 3 fois le taux d'intérêt légal. Indemnité forfaitaire pour frais de recouvrement : 40 €.`}
+function addInv(to,lib,ht){S.inv=S.inv||[];const n=`${TODAY.getFullYear()}-${String((S.inv.length||0)+1).padStart(3,'0')}`;const v={n,to,lib,ht,at:new Date().toLocaleDateString('fr-FR')};S.inv.unshift(v);save();rInv();return v}
+function rInv(){const I=S.inv||[];$('minv').innerHTML=`<div class="hd"><h2>Mes factures de la Place de marché</h2><span class="sp"></span><span class="sub">Faites toutes seules à chaque course ou location</span></div>${I.map((v,i)=>`<div class="li"><span><strong>N° ${esc(v.n)}</strong> · ${esc(v.to)}<br><span class="sub">${esc(v.lib)} · ${esc(v.at)}</span></span><span style="text-align:right"><b>${eur(v.ht*1.2,2)} TTC</b><br><button class="g sm" data-inv="${i}">Voir</button></span></div>`).join('')||'<p class="note">Aucune facture. Prenez une course ou louez un camion : la facture se fait toute seule.</p>'}`}
+function rCPlan(){rCDocs();rCExtra();rCNotes();rCTop();const me=G.me||'Karim';$('c-plan').innerHTML=`<div class="hd"><h2>Mon planning de la semaine</h2><span class="sp"></span><select id="c-me" style="width:auto">${DRV.map(d=>`<option ${d===me?'selected':''}>${d}</option>`).join('')}</select></div>${weekBox(me,1)}<p class="note">Le planning vient du gérant. Marche sur iPhone (Calendrier) comme sur Android (Google Agenda).</p>`}
+const hm=h=>`${Math.floor(h)}h${String(Math.round(h%1*60)).padStart(2,'0')}`;
+function vLive(){const rows=G.live.map((l,i)=>{const t=S.tours[i]||{n:'Tournée '+(i+1)};const rate=l.done/Math.max(.25,G.clock-l.h0);const left=l.tot-l.done;const end=G.clock+left/Math.max(1,rate);const late=end>17.5;return{l,t,left,end,late,pct:l.done/l.tot}});
+  const lates=rows.filter(r=>r.late);
+  return `${ALERTS.map(a=>`<div class="hl" style="margin:0 0 12px;${a.lvl==='r'?'background:var(--coral);color:#1a0a06':''}"><b>Alerte météo et routes : ${esc(a.t)}</b><br>${esc(a.d)}<br><span style="font-size:13px">Envoyée ce matin à : ${a.tours.map(i=>esc(G.plan[i]?.[(TODAY.getDay()+6)%7]||'?')).join(', ')}</span></div>`).join('')}<div class="box"><div class="hd"><h2>Suivi en direct</h2><span class="sp"></span><span class="sub">Il est ${hm(G.clock)}</span><button class="g sm" id="g-tick">Avancer de 15 min (démo)</button></div>
+  ${lates.length?`<div class="hl" style="margin:0 0 12px;background:var(--coral);color:#1a0a06"><b>Alerte retard :</b> ${lates.map(r=>`${esc(r.l.d)} (${esc(r.t.n)}) finirait vers ${hm(r.end)}`).join(' · ')}. Pensez à envoyer du renfort ou à prévenir le dépôt.</div>`:''}
+  ${rows.map(r=>`<div class="li"><span><strong>${esc(r.l.d)}</strong> · ${esc(r.t.n)}<br><span class="sub">${r.l.done} colis faits · ${r.left} restent · départ ${hm(r.l.h0)} · fin prévue ${hm(Math.min(r.end,23.9))}</span></span><span>${r.late?'<span class="tag r">En retard</span>':r.left?'<span class="tag">Dans les temps</span>':'<span class="tag n">Terminé</span>'}</span><span class="bar" style="grid-column:1/-1"><i style="left:0;width:${r.pct*100}%;background:${r.late?'var(--coral)':'var(--deep)'}"></i></span></div>`).join('')}
+  <p class="note">Dans l'appli finale, chaque « Livré » du chauffeur fait avancer sa barre en direct. Fin de journée visée : 17h30.</p></div>`}
+function vPlan(){const day=TODAY.getDay();const cnt={};
+  G.plan.forEach(r=>r.forEach((d,j)=>{if(d!=='—'&&d!=='Absent'){const k=j+d;cnt[k]=(cnt[k]||0)+1}}));
+  const abs=[];G.plan.forEach((r,i)=>r.forEach((d,j)=>{if(d==='Absent')abs.push(`${DAYS[j]} : ${S.tours[i]?.n||''} sans chauffeur`)}));
+  const dups=Object.entries(cnt).filter(([k,v])=>v>1).map(([k])=>`${DAYS[+k[0]]} : ${k.slice(1)} est sur 2 tournées`);
+  return `<div class="box"><div class="hd"><h2>Planning de la semaine</h2><span class="sp"></span><span class="sub">Touchez une case pour changer le chauffeur</span></div>
+  <div class="gw"><div class="gt"><div class="h">Tournée</div>${DAYS.map(d=>`<div class="h">${d}</div>`).join('')}
+  ${S.tours.map((t,i)=>`<div><strong>${esc(t.n)}</strong></div>${DAYS.map((_,j)=>{const d=G.plan[i]?.[j]??'—';return `<button data-pl="${i}-${j}" class="${d==='Absent'?'abs':cnt[j+d]>1?'dup':''}">${esc(d)}</button>`}).join('')}`).join('')}</div></div>
+  ${abs.length||dups.length?`<div style="margin-top:12px">${[...abs,...dups].map(x=>`<div class="li"><span>${esc(x)}</span><span class="tag r">À régler</span></div>`).join('')}</div>`:'<p class="note">Toutes les tournées ont un chauffeur, sans doublon.</p>'}
+  ${(()=>{const A=[];G.plan.forEach((r,i)=>r.forEach((d,j)=>{if(d==='Absent')A.push([i,j])}));if(!A.length)return '';return `<h3 style="margin:14px 0 4px">Remplaçant rapide</h3>${A.map(([i,j])=>{const aw=(G.absW||{})[i+'-'+j];const free=DRV.filter(x=>x!==aw&&!G.plan.some(r=>r[j]===x));return `<div class="li"><span><strong>${DAYS[j]} · ${esc(S.tours[i]?.n||'')}${aw?` (${esc(aw)} absent)`:''}</strong><br><span class="sub">${free.length?`Libres ce jour-là : ${free.join(', ')}`:'Personne de libre : proposez la tournée sur la Place de marché.'}</span></span><span style="display:grid;gap:6px">${free.slice(0,2).map(x=>`<button class="p sm" data-rp="${i}-${j}-${x}">Envoyer à ${x}</button>`).join('')}</span></div>`}).join('')}`})()}
+  <p class="note">« Absent » marque une absence (congé, maladie) : la case passe en rouge, et l'appli propose les chauffeurs libres ce jour-là.</p></div>
+  <div class="box"><div class="hd"><h2>Demandes de congés</h2><span class="sp"></span><span class="sub">${G.conges.filter(c=>c.s==='att').length} en attente</span></div>${G.conges.map((c,i)=>`<div class="li"><span><strong>${esc(c.d)}</strong> · ${esc(c.m)}<br><span class="sub">du ${fd(new Date(c.du))} au ${fd(new Date(c.au))}</span></span>${c.s==='att'?`<span style="display:grid;gap:6px"><button class="p sm" data-cg="${i}-ok">Accepter</button><button class="g sm" data-cg="${i}-no">Refuser</button></span>`:c.s==='ok'?'<span class="tag">Acceptée</span>':'<span class="tag r">Refusée</span>'}</div>`).join('')||'<p class="note">Aucune demande.</p>'}<p class="note">Une demande acceptée met le chauffeur « Absent » sur le planning des jours concernés.</p></div>
+  <div class="box"><div class="hd"><h2>Planning d'un livreur</h2><span class="sp"></span><select id="g-pd" style="width:auto">${DRV.map(d=>`<option ${d===(G.pd||'Karim')?'selected':''}>${d}</option>`).join('')}</select></div>${weekBox(G.pd||'Karim')}<p class="note">Chaque livreur voit ce planning dans son espace Chauffeur et l'ajoute à son agenda d'un bouton : Calendrier sur iPhone, Google Agenda sur Android. Dans l'appli finale, l'agenda se met à jour tout seul quand vous changez une case.</p></div>`}
+function vVeh(){return `<div class="box"><div class="hd"><h2>Véhicules</h2><span class="sp"></span><span class="sub">Rappel 30 jours avant chaque échéance</span></div>
+  ${G.veh.map((v,i)=>{const ek=v.ent-v.km;return `<div class="li"><span><strong>${esc(v.n)}</strong> · ${esc(v.im)}<br><span class="sub">${v.km.toLocaleString('fr-FR')} km</span><br>Contrôle technique ${fd(v.ct)} ${due(v.ct)}<br>Assurance ${fd(v.as)} ${due(v.as)}${(()=>{const c=(G.checks||[]).filter(c=>c.v===i).slice(-1)[0];return c?`<br>Dernier check : ${esc(c.d)} le ${esc(c.at)} ${c.ok?'<span class="tag">RAS</span>':`<span class="tag r">${esc(c.note)}</span>`}`:'<br><span class="sub">Aucun check récent</span>'})()}<br>Entretien à ${v.ent.toLocaleString('fr-FR')} km ${ek<0?`<span class="tag r">Dépassé de ${(-ek).toLocaleString('fr-FR')} km</span>`:ek<3000?`<span class="tag r">Dans ${ek.toLocaleString('fr-FR')} km</span>`:'<span class="tag">OK</span>'}</span><span style="display:grid;gap:6px"><button class="g sm" data-vkm="${i}">+ km</button><button class="g sm" data-vent="${i}">Entretien fait</button></span></div>`}).join('')}
+  <p class="note">Les km se mettent à jour tout seuls avec les relevés de compteur des chauffeurs.</p></div>
+  <div class="box" style="margin-top:20px"><div class="hd"><h2>Amendes et PV</h2></div><p class="note" style="margin:0 0 8px">Entrez l'avis reçu : l'appli retrouve qui conduisait grâce au planning et aux checks du matin, et prépare la désignation du conducteur.</p>
+  <div class="row"><label class="f">Date<input type="date" id="pv-d"></label><label class="f">Heure<input type="time" id="pv-h" value="10:30"></label><label class="f">Camion<select id="pv-v">${G.veh.map((v,i)=>`<option value="${i}">${esc(v.im)} · ${esc(v.n)}</option>`).join('')}</select></label><label class="f">N° de l'avis<input id="pv-n" placeholder="Sur l'avis de contravention"></label></div>
+  <button class="p" data-pv="1" style="margin-top:10px;width:100%">Trouver le conducteur</button>
+  ${G.pv.map(x=>`<div class="li"><span>${esc(x.d)} ${esc(x.h)} · ${esc(x.im)}<br><span class="sub">Conducteur : ${esc(x.who)}</span></span><span class="tag ${x.who==='?'?'r':''}">${x.who==='?'?'À vérifier':'Désignation prête'}</span></div>`).join('')}
+  <p class="note">Une société doit désigner le conducteur dans les 45 jours (sur le site de l'ANTAI), sinon elle reçoit une amende pour non-désignation.</p></div>`}
+function factRows(){return S.tours.map((t,i)=>{const del=t.c*JOURS-[3,0,7,2,0][i%5]-(i===2?12:0);const paid=del-[0,0,9,2,0][i%5]-(i===2?3:0);return{t,del,paid,gap:del-paid,eur:(del-paid)*t.p}})}
+function vFact(){const R=factRows();const tot=R.reduce((a,r)=>a+r.eur,0);
+  return `<div class="box"><div class="hd"><h2>Contrôle de la facture du donneur d'ordre</h2><span class="sp"></span><label class="g sm" style="display:grid;place-items:center;border-radius:12px;cursor:pointer;font-weight:600;padding:0 12px;min-height:36px">Importer la préfac (PDF ou Excel)<input type="file" id="g-pf" accept=".pdf,.xlsx,.xls,.csv" style="position:absolute;opacity:0;width:1px;height:1px"></label></div>
+  <p class="note" style="margin:0 0 10px">${G.fact?`Préfac importée : ${esc(G.fact)}. `:'Exemple avec une préfac fictive. '}Colis livrés selon l'appli (scans « Livré » des chauffeurs) comparés aux colis payés.</p><div style="background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:12px;margin-top:12px"><strong>Contrôler votre facture : une petite manip suffit</strong><ol style="margin:6px 0 0;padding-left:20px;font-size:14px"><li>Téléchargez votre préfacturation sur l'espace en ligne de votre donneur d'ordre (PDF ou Excel), comme d'habitude.</li><li>Déposez-la ici.</li><li>L'appli compare les colis payés avec les colis livrés par vos chauffeurs (heure du « Livré », position GPS, photos) et prépare la réclamation.</li></ol><p class="note">Aucune connexion au système du donneur d'ordre : vous gardez la main sur vos fichiers.</p></div><div style="height:8px"></div>
+  ${R.map(r=>`<div class="li"><span><strong>${esc(r.t.n)}</strong><br><span class="sub">${r.del.toLocaleString('fr-FR')} livrés · ${r.paid.toLocaleString('fr-FR')} payés</span></span><span>${r.gap>0?`<span class="tag r">${r.gap} oubliés · ${eur(r.eur,2)}</span>`:'<span class="tag">Tout est payé</span>'}</span></div>`).join('')}
+  <div class="hl"><div class="sub">À réclamer ce mois</div><div class="big">${eur(tot,2)}</div></div>
+  <button class="a" id="g-claim" style="margin-top:12px;width:100%" ${tot?'':'disabled'}>Préparer la réclamation</button></div>`}
+function vMois(){const rows=S.tours.map(t=>{const c=calc(t);return{t,ca:c.rev*JOURS,co:c.cost*JOURS,m:c.m*JOURS}});const ca=rows.reduce((a,r)=>a+r.ca,0),co=rows.reduce((a,r)=>a+r.co,0),m=ca-co;const pm={ca:ca*.96,co:co*.98};pm.m=pm.ca-pm.co;
+  const ev=(a,b,inv,abs)=>{const p=(a-b)/Math.abs(b||1)*100;const good=inv?a<=b:a>=b;return `<span class="${good?'pos':'neg'}">${abs?(a>=b?'+':'')+eur(a-b):(p>=0?'+':'')+p.toLocaleString('fr-FR',{maximumFractionDigits:1})+' %'}</span>`};
+  const mx=Math.max(1,...rows.map(r=>Math.abs(r.m)));
+  const drv=S.tours.map((t,i)=>[G.plan[i]?.[0]||'—',rows[i].m]);
+  return `<div class="box"><div class="hd"><h2>Tableau de bord du mois</h2><span class="sp"></span><span class="sub">Comparé au mois dernier</span></div>
+  <div class="k3"><div><span class="sub">Chiffre d'affaires</span><b>${eur(ca)}</b>${ev(ca,pm.ca)}</div><div><span class="sub">Coûts</span><b>${eur(co)}</b>${ev(co,pm.co,1)}</div><div><span class="sub">Marge</span><b class="${m<0?'neg':''}">${eur(m)}</b>${ev(m,pm.m,0,1)}</div></div>
+  ${(()=>{const F=G.frais||[];const t=F.reduce((a,f)=>a+f.e,0);return `<h3 style="margin:18px 0 6px">Frais déclarés par les chauffeurs : ${eur(t,2)}</h3>${['Gazole','Péage','Parking','Autre'].map(ty=>{const x=F.filter(f=>f.ty===ty).reduce((a,f)=>a+f.e,0);return x?`<div class="li"><span>${ty}</span><b>${eur(x,2)}</b></div>`:''}).join('')}<p class="note">Chaque ticket photographié par un chauffeur arrive ici et est déduit de la marge.</p>`})()}
+  <h3 style="margin:18px 0 6px">Marge par tournée</h3>${rows.map(r=>`<div class="hb"><span>${esc(r.t.n)}</span><span class="t"><i style="width:${Math.abs(r.m)/mx*100}%;background:${r.m<0?'var(--coral)':'var(--deep)'}"></i></span><b class="${r.m<0?'neg':''}" style="text-align:right">${eur(r.m)}</b></div>`).join('')}
+  <h3 style="margin:18px 0 6px">Marge par chauffeur (titulaire)</h3>${drv.map(([d,v])=>`<div class="li"><span>${esc(d)}</span><b class="${v<0?'neg':''}">${eur(v)}</b></div>`).join('')}
+  <p class="note">Calculé avec vos tournées et vos réglages (onglet « Marge et gazole »). Le mois dernier est un exemple.</p><button class="a" data-exp="1" style="margin-top:12px;width:100%">Export pour le comptable</button></div>`}
+function ctText(f){const cdd=f.t==='CDD';return `CONTRAT DE TRAVAIL À DURÉE ${cdd?'DÉTERMINÉE':'INDÉTERMINÉE'}
+
+Entre les soussignés :
+${f.soc}, ${f.adr}, SIRET ${f.siret}, représentée par ${f.rep}, gérant,
+ci-après « l'employeur »,
+et ${f.nom}, demeurant ${f.sadr},
+ci-après « le salarié ».
+
+Article 1 – Engagement
+Le salarié est engagé à compter du ${f.deb||'…'}${cdd?` jusqu'au ${f.fin||'…'} inclus`:''}, en qualité de ${f.poste}.
+${cdd?`Motif du recours au CDD : ${f.motif}.
+`:''}Convention collective applicable : transports routiers et activités auxiliaires du transport (IDCC 0016).
+
+Article 2 – Période d'essai
+Le contrat ne deviendra définitif qu'à l'issue d'une période d'essai de ${f.essai}.
+
+Article 3 – Fonctions
+Le salarié assure la livraison de colis sur les tournées confiées par l'employeur, avec le véhicule et le terminal fournis, dans le respect des consignes de sécurité et du code de la route.
+
+Article 4 – Durée du travail
+${f.h} heures par semaine, réparties selon le planning communiqué dans l'application LastMile Dock.
+
+Article 5 – Rémunération
+Salaire brut mensuel : ${f.sal} €, pour la durée du travail prévue à l'article 4.
+
+Article 6 – Lieu de travail
+Dépôt de ${f.lieu} et tournées rattachées.
+
+Article 7 – Documents
+Le salarié fournit une pièce d'identité, sa carte Vitale, un RIB et un permis B valide, déposés dans son espace de l'application.
+
+Fait à ${f.lieu}, le ${new Date().toLocaleDateString('fr-FR')}, en deux exemplaires.
+
+L'employeur                                Le salarié`}
+const CT0={t:'CDI',soc:'ALD Livraison',adr:'adresse du siège',siret:'000 000 000 00000',rep:'Antoine',nom:'',sadr:'adresse du salarié',poste:'chauffeur-livreur',deb:'',fin:'',motif:'accroissement temporaire d\'activité (période de fin d\'année)',essai:'2 mois',h:'35',sal:'1 850',lieu:'Chambéry'};
+function ctBox(){const f={...CT0,...(G.ct||{})};if(!f.nom)f.nom='Karim';const cdd=f.t==='CDD';
+  const inp=(k,l,ph='')=>`<label class="f">${l}<input data-ctf="${k}" value="${esc(f[k]||'')}" placeholder="${esc(ph)}"></label>`;
+  return `<div class="box"><div class="hd"><h2>Créer un contrat à partir d'un modèle</h2><span class="sp"></span><div class="chips"><button class="chip" data-ctt="CDI" aria-pressed="${!cdd}">CDI</button><button class="chip" data-ctt="CDD" aria-pressed="${cdd}">CDD</button></div></div>
+  <div class="row">${inp('nom','Salarié')}${inp('poste','Poste')}${inp('deb','Date de début','ex. 04/01/2027')}${cdd?inp('fin','Date de fin','ex. 31/03/2027'):''}${inp('sal','Salaire brut mensuel (€)')}${inp('h','Heures par semaine')}${inp('essai','Période d\'essai')}${inp('lieu','Dépôt')}${inp('soc','Société')}${inp('rep','Représentée par')}${inp('siret','SIRET')}${inp('adr','Adresse de la société')}${inp('sadr','Adresse du salarié')}</div>
+  ${cdd?`<label class="f" style="margin-top:10px">Motif du CDD (obligatoire)<input data-ctf="motif" value="${esc(f.motif)}"></label>`:''}
+  <label class="f" style="margin-top:10px">Aperçu (modifiable)<textarea id="ct-txt" style="min-height:260px;font-size:13px">${esc(ctText(f))}</textarea></label>
+  <button class="p" id="ct-send" style="margin-top:10px;width:100%">Déposer dans l'appli de ${esc(f.nom)}</button>
+  <p class="note">Modèle de départ, à faire valider par votre expert-comptable ou un juriste (voir l'onglet « Juridique et paie »). Un CDD doit indiquer son motif et sa date de fin, sinon il peut être requalifié en CDI. Période d'essai : 2 mois maximum en CDI pour un ouvrier ; en CDD, 1 jour par semaine de contrat, dans la limite de 2 semaines si le CDD dure 6 mois ou moins, et d'un mois au-delà.</p></div>`}
+function vAide(){const T=[['paie','Fiches de paie','Bulletins de salaire chaque mois, déclarations sociales, soldes de tout compte.'],['contrat','Contrats et droit du travail','Relecture d\'un CDI ou d\'un CDD, avenant, rupture, avertissement.'],['litige','Litige avec un donneur d\'ordre','Pénalités abusives, retards de paiement, rupture de contrat de sous-traitance.'],['compta','Comptabilité et fiscalité','Bilan, TVA, création ou cession de société.']];
+  return `<div class="box"><div class="hd"><h2>Juridique et paie</h2><span class="sp"></span><span class="sub">Mise en relation</span></div>
+  <p class="note" style="margin:0 0 8px">Choisissez votre besoin : un professionnel partenaire vous rappelle. Les éléments utiles (contrats, heures du planning, km) peuvent lui être transmis depuis l'appli, avec votre accord.</p>
+  ${T.map(([k,l,d])=>`<div class="li"><span><strong>${l}</strong><br><span class="sub">${d}</span><br><span class="sub">Partenaire : à choisir</span></span><button class="p sm" data-aide="${k}">Être rappelé</button></div>`).join('')}
+  ${(G.aide||[]).length?`<h3 style="margin:14px 0 4px">Mes demandes</h3>${G.aide.map(a=>`<div class="li"><span>${esc(a.l)} · ${esc(a.at)}</span><span class="tag n">En attente</span></div>`).join('')}`:''}
+  <p class="note">Prototype : aucune demande n'est envoyée. Les partenaires (cabinet de paie, avocat en droit du travail et du transport, expert-comptable) restent à sélectionner.</p></div>`}
+const MOIS=['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
+const mlab=k=>{const [y,m]=k.split('-');return MOIS[+m-1]+' '+y};
+const curM=()=>{const d=new Date(TODAY);d.setDate(1);d.setMonth(d.getMonth()-1);return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`};
+if(!G.pay){const p=curM(),[y,m]=p.split('-').map(Number);const prev=m>1?`${y}-${String(m-1).padStart(2,'0')}`:`${y-1}-12`;G.pay={};['Karim','Julie','Mehdi','Sarah','Thomas'].forEach(n=>{G.pay[n]={[prev]:{at:'28/'+String(m).padStart(2,'0'),seen:1}}})}
+function payBox(){const M=G.pm||curM();const N=G.docs.map(([n])=>n);const sent=N.filter(n=>G.pay[n]&&G.pay[n][M]);
+  const opts=[0,1,2].map(i=>{const d=new Date(TODAY);d.setDate(1);d.setMonth(d.getMonth()-1-i);return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`});
+  return `<div class="box"><div class="hd"><h2>Fiches de paie</h2><span class="sp"></span><select id="pm" style="width:auto">${opts.map(o=>`<option value="${o}" ${o===M?'selected':''}>${mlab(o)}</option>`).join('')}</select></div>
+  <p class="note" style="margin:0 0 8px">Déposez la fiche de chaque salarié (ou toutes d'un coup : l'appli les range d'après le nom du fichier). Le salarié la reçoit dans son espace et vous voyez quand il l'a ouverte.</p>
+  <label class="p" style="display:grid;place-items:center;border-radius:12px;cursor:pointer;font-weight:600;min-height:44px;margin-bottom:8px">Déposer toutes les fiches de ${mlab(M)} (PDF)<input type="file" id="pay-all" multiple accept=".pdf" style="position:absolute;opacity:0;width:1px;height:1px"></label>
+  ${N.map(n=>{const x=G.pay[n]&&G.pay[n][M];return `<div class="li"><span><strong>${esc(n)}</strong><br><span class="sub">${x?`Envoyée le ${esc(x.at)} · ${x.seen?'ouverte par le salarié':'pas encore ouverte'}`:'Pas encore envoyée'}</span></span>${x?`<span class="tag ${x.seen?'':'n'}">${x.seen?'Lue':'Envoyée'}</span>`:fileBtn('Déposer',`data-pay="${esc(n)}"`)}</div>`}).join('')}
+  <p class="note">${sent.length} sur ${N.length} envoyées. La fiche de paie peut être remise par voie électronique, sauf si le salarié s'y oppose : il peut alors la demander en papier. Elle doit rester disponible longtemps (50 ans ou jusqu'aux 75 ans du salarié) : l'appli la conserve dans son espace. Votre cabinet de paie peut aussi les déposer directement.</p></div>`}
+function vDocs(){const all=G.docs.flatMap(([n,ds])=>ds.filter(x=>x[1]&&days(x[1])<=60).map(x=>[n,...x]));
+  return `<div class="box"><div class="hd"><h2>Documents des chauffeurs</h2><span class="sp"></span><span class="sub">${all.length} à renouveler bientôt</span></div>
+  <p class="note" style="margin:0 0 8px">Chaque chauffeur dépose lui-même sa Carte Vitale, sa carte d'identité, son RIB et son permis depuis son espace. Vous déposez le contrat : il le reçoit tout de suite dans son appli.</p>
+  ${G.docs.map(([n,ds],i)=>{const z=dz(n),c=z.contrat;const miss=DOCS_C.filter(([k])=>!z[k]).map(([,l])=>l);
+    return `<div class="li"><span><strong>${esc(n)}</strong><br>${DOCS_C.map(([k,l])=>`<span class="sub">${l}</span> ${z[k]?`<span class="tag">Reçu</span>${expTag(z[k])}`:'<span class="tag r">Manquant</span>'}`).join('<br>')}
+    <br><span class="sub">Contrat</span> ${c?`<span class="tag">${esc(c.t)}</span> <span class="sub">déposé le ${esc(c.at)} · ${c.seen?`lu par ${esc(n)} le ${esc(c.seen)}`:'pas encore lu'}</span>`:'<span class="tag r">À déposer</span>'}
+    ${ds.filter(([l])=>/médicale/i.test(l)).map(([l,d])=>`<br><span class="sub">${esc(l)} · fin ${fd(d)}</span> ${due(d)}`).join('')}</span>
+    <span style="display:grid;gap:6px"><select data-ctype="${esc(n)}" style="min-height:40px;width:auto"><option ${c&&c.t==='CDI'?'selected':''}>CDI</option><option ${c&&c.t==='CDD'?'selected':''}>CDD</option></select>${fileBtn(c?'Nouveau contrat':'Déposer le contrat',`data-cct="${esc(n)}"`)}${miss.length?`<button class="g sm" data-remind="${esc(n)}">Relancer</button>`:''}</span></div>`}).join('')}
+  <p class="note">Rappel 60 jours avant la fin d'un permis, d'une pièce d'identité, d'un CDD ou d'une visite médicale. Ces documents contiennent des données personnelles : ils sont chiffrés et réservés au gérant et au salarié concerné.</p></div>${payBox()}${ctBox()}`}
+const GV={equipe:vEquipe,msg:vMsg,aide:vAide,live:vLive,plan:vPlan,veh:vVeh,fact:vFact,mois:vMois,docs:vDocs};
+function rG(){rCPlan();$('gtab').innerHTML=GT.map(([k,l])=>`<button class="chip" data-gt="${k}" aria-pressed="${G.gtab===k}">${l}</button>`).join('');
+  $('gv-marge').hidden=G.gtab!=='marge';$('gv-marge').style.display=G.gtab==='marge'?'':'none';$('gx').innerHTML=G.gtab==='marge'?'':GV[G.gtab]()}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-onb],[data-punch],[data-cgask],[data-cg],[data-pv],[data-exp],[data-inv],[data-camrent],[data-payread],[data-nadd],[data-nedit],[data-nsave],[data-ncancel],[data-rp],[data-mto],[data-send],#ck-send,#fr-add,[data-cam],[data-gt],[data-pl],[data-vkm],[data-vent],#g-tick,#g-claim,[data-ics],[data-plsms],[data-cread],[data-remind],[data-ctt],#ct-send,[data-aide]');if(!b)return;const ds=b.dataset;
+  if(ds.onb){const me=G.me||'Karim';G.onb[me]=[...new Set([...(G.onb[me]||[]),ds.onb])];gsave();rG();if(ds.onb.startsWith('video'))dlg('Tuto vidéo','Prototype : la vidéo de 1 minute se lance ici.',RULES.find(r=>r[0]===ds.onb)[1],'J\'ai compris',null);return}
+  if(ds.punch){const me=G.me||'Karim';const t=new Date().toTimeString().slice(0,5);const H=G.hours[me]=G.hours[me]||[];const r=H.find(x=>x[0]===todayD());if(ds.punch==='in'&&!r)H.push([todayD(),t,null]);if(ds.punch==='out'&&r)r[2]=t;gsave();rG();return}
+  if(ds.cgask){const du=$('cg-du').value,au=$('cg-au').value||du;if(!du)return;G.conges.push({d:G.me||'Karim',du,au,m:$('cg-m').value,s:'att'});gsave();rG();return}
+  if(ds.cg){const [i,v]=ds.cg.split('-');const c=G.conges[+i];c.s=v;if(v==='ok'){const m=monday();DAYS.forEach((_,j)=>{const day=new Date(m);day.setDate(m.getDate()+j);const k=day.toISOString().slice(0,10);if(k>=c.du&&k<=c.au)G.plan.forEach((r,ii)=>{if(r[j]===c.d){r[j]='Absent';(G.absW=G.absW||{})[ii+'-'+j]=c.d}})})}gsave();rG();return}
+  if(ds.pv){const d=$('pv-d').value,h=$('pv-h').value,v=+$('pv-v').value;if(!d)return;const day=(new Date(d).getDay()+6)%7;let who=day<6?(G.plan[v]?.[day]||'?'):'?';if(who==='Absent'||who==='—')who='?';const im=G.veh[v].im;G.pv.unshift({d:fd(new Date(d)),h,im,who,n:$('pv-n').value});gsave();rG();if(who!=='?')dlg('Désignation du conducteur','À saisir sur le site de l\'ANTAI avec le numéro de l\'avis (prototype : rien n\'est envoyé).',`Avis n° ${G.pv[0].n||'…'} du ${fd(new Date(d))} à ${h}\nVéhicule : ${im}\nConducteur désigné : ${who}\n(adresse et n° de permis repris de son espace Documents)`,'OK',null);return}
+  if(ds.exp){const rows=S.tours.map(t=>{const c=calc(t);return [t.n,(c.rev*JOURS).toFixed(2),(c.cost*JOURS).toFixed(2),(c.m*JOURS).toFixed(2)]});const fr=(G.frais||[]).map(f=>[f.at,f.d,f.ty,f.e.toFixed(2)]);const pn=S.pens.filter(p=>p.s!=='todo').map(p=>[p.d,p.t,p.m,p.v,p.s==='won'?'récupérée':'contestée']);
+    const csv=['Tournée;CA;Coûts;Marge',...rows.map(r=>r.join(';')),'','Frais;Chauffeur;Type;Montant',...fr.map(r=>r.join(';')),'','Pénalité;Tournée;Motif;Montant;État',...pn.map(r=>r.join(';')),'','Factures Place de marché;Client;HT',...(S.inv||[]).map(v=>[v.n,v.to,v.ht].join(';'))].join('\n');
+    dlg('Export pour le comptable','Fichier du mois (CSV, s\'ouvre dans Excel) avec CA, frais et tickets, pénalités contestées et factures. Prototype : copiez le contenu.',csv,'Fermer',null);return}
+  if(ds.inv){const v=S.inv[+ds.inv];dlg('Facture N° '+v.n,'Prototype : le PDF se télécharge et s\'envoie au client.',invText(v),'Fermer',null);return}
+  if(ds.camrent){const c=S.cams[+ds.camrent];c.rented=1;const v=addInv('Client de la Place de marché',`Location ${c.t} · ${c.where} · 1 jour`,c.p||c.pc||0);save();rMarket();dlg('Facture faite',`Facture N° ${v.n} créée automatiquement.`,invText(v),'Fermer',null);return}
+  if(ds.payread){const me=G.me||'Karim';const x=G.pay[me][ds.payread];x.seen=1;gsave();rG();dlg('Fiche de paie · '+mlab(ds.payread),'Prototype : le vrai PDF s\'ouvrira ici, avec un bouton pour le télécharger.',`Bulletin de salaire de ${me}\nPériode : ${mlab(ds.payread)}\nDéposé le ${x.at}`,'Fermer',null);return}
+  if(ds.nadd){G.ned=-1;G.nd={};gsave();rCNotes();return}
+  if(ds.nedit){G.ned=+ds.nedit;G.nd={...G.notes[+ds.nedit]};gsave();rCNotes();return}
+  if(ds.ncancel){G.ned=null;gsave();rCNotes();return}
+  if(ds.nsave){const v={...(G.nd||{})};if(!(v.a||'').trim())return;v.by=G.me||'Karim';v.at=new Date().toLocaleDateString('fr-FR',{day:'2-digit',month:'2-digit'});if(G.ned>=0)G.notes[G.ned]=v;else G.notes.unshift(v);G.ned=null;gsave();rCNotes();return}
+  if(ds.rp){const [i,j,x]=ds.rp.split('-');G.plan[+i][+j]=x;gsave();rG();dlg('Tournée envoyée',`${x} reçoit la tournée dans son appli, avec le planning à jour (prototype : rien n'est envoyé).`,`${x}, peux-tu prendre la tournée ${S.tours[+i]?.n} ${DAYS[+j]} ? Elle est dans ton appli, onglet Chauffeur. Merci !`,'OK',null);return}
+  if(ds.mto){G.mto=ds.mto;(G.msgs[ds.mto]||[]).forEach(m=>m.read=1);gsave();rG();return}
+  if(ds.send){const inp=$(ds.send==='g'?'gm-msg':'cm-msg');const t=inp.value.trim();if(!t)return;if(ds.send==='g'){const to=G.mto||'Karim';(to==='__all'?DRV:[to]).forEach(d=>{(G.msgs[d]=G.msgs[d]||[]).push({f:'g',t,at:now()})})}else{const me=G.me||'Karim';(G.msgs[me]=G.msgs[me]||[]).push({f:'c',t,at:now()})}gsave();rG();return}
+  if(b.id==='ck-send'){const ok=[...document.querySelectorAll('[data-ckok]')].every(x=>x.checked)&&!$('ck-note').value.trim();G.checks.push({d:G.me||'Karim',v:+$('ck-v').value,at:now(),ok:ok?1:0,note:$('ck-note').value.trim()||'Case non cochée'});gsave();rG();return}
+  if(b.id==='fr-add'){const e2=+$('fr-e').value;if(!e2)return;G.frais.push({d:G.me||'Karim',ty:$('fr-t').value,e:e2,at:now()});gsave();rG();return}
+  if(ds.cam){const c=S.cams[+ds.cam];c.res=1;save();rMarket();dlg('Réserver ce camion',`Message prêt pour ${c.by} (prototype : rien n'est envoyé).`,`Bonjour, votre ${c.t} à ${c.where} (${c.when}) m'intéresse${c.o==='loc'?' en location':c.o==='drv'?' avec chauffeur':''}. Est-il toujours disponible ?\n\nALD Livraison`,'Envoyer',null);return}
+  if(ds.aide){const L={paie:'Fiches de paie',contrat:'Contrats et droit du travail',litige:'Litige avec un donneur d\'ordre',compta:'Comptabilité et fiscalité'}[ds.aide];dlg('Être rappelé : '+L,'Décrivez votre besoin en quelques mots. Prototype : rien n\'est envoyé.',`Bonjour,\n\nJe suis gérant d'une société de livraison (${S.tours.length} tournées). J'ai besoin d'aide pour : \n\nCréneau préféré pour être rappelé : \n\nMerci.`,'Envoyer la demande',()=>{G.aide=G.aide||[];G.aide.unshift({l:L,at:new Date().toLocaleDateString('fr-FR')});gsave();rG()});return}
+  if(ds.ctt){G.ct={...(G.ct||{}),t:ds.ctt,essai:ds.ctt==='CDD'?'2 semaines':'2 mois'};gsave();rG();return}
+  if(b.id==='ct-send'){const f={...CT0,...(G.ct||{})};const n=(f.nom||'Karim').trim();const z=dz(n);if(!G.docs.some(([x])=>x===n))G.docs.push([n,[]]);z.contrat={t:f.t,f:`contrat-${f.t}-${n}.pdf`,txt:$('ct-txt').value,at:new Date().toLocaleDateString('fr-FR'),end:null,seen:null};gsave();rG();dlg('Contrat déposé',`${n} le voit tout de suite dans son espace, rubrique « Mes documents ». Vous verrez quand il l'aura ouvert.`,$('ct-txt').value,'Fermer',null);return}
+  if(ds.cread){const me=G.me||'Karim',c=dz(me).contrat;c.seen=c.seen||new Date().toLocaleDateString('fr-FR');gsave();rG();dlg('Mon contrat de travail',`${c.t} déposé par le gérant le ${c.at}. Prototype : le vrai PDF s'ouvrira ici.`,c.txt||`Contrat ${c.t} · fichier « ${c.f} »\n\nLe gérant voit que vous l'avez ouvert le ${c.seen}.`,'Fermer',null);return}
+  if(ds.remind){const z=dz(ds.remind);const miss=DOCS_C.filter(([k])=>!z[k]).map(([,l])=>l);dlg('Relancer le chauffeur','Message prêt (prototype : rien n\'est envoyé).',`Salut ${ds.remind}, il manque encore dans l'appli : ${miss.join(', ')}. Tu peux les prendre en photo dans l'onglet Chauffeur, rubrique « Mes documents ». Merci !`,'Copier',null);return}
+  if(ds.ics){const only=ds.day!=null?+ds.day:null;const t=ics(ds.ics,only);const w=only!=null?weekOf(ds.ics)[only]:null;const fn=`tournee-${ds.ics}${w?'-'+ymd(w.day):'-semaine'}.ics`;
+    (async()=>{let dl=null;try{dl=await claude.use('downloads')}catch(err){}
+      if(dl){try{await dl.save({filename:fn,data:new Blob([t],{type:'text/calendar'})});return}catch(err){}}
+      if(SITE){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'text/calendar'}));a.download=fn;document.body.appendChild(a);a.click();a.remove();return}
+      if(w){window.open(gcal(ds.ics,w),'_blank','noopener');return}
+      dlg('Ajouter à mon agenda','Le téléchargement n\'est pas possible ici. Dans l\'appli, ce fichier s\'ouvre directement dans Calendrier (iPhone) ou Google Agenda (Android).',t,'Fermer',null)})();return}
+  if(ds.plsms){const ws=weekOf(ds.plsms);dlg('Envoyer le planning',`Message prêt pour ${ds.plsms} (prototype : rien n'est envoyé).`,`Salut ${ds.plsms}, ton planning de la semaine :\n${ws.map(w=>`${w.dn} ${w.day.toLocaleDateString('fr-FR')} : ${w.tour||'repos'}`).join('\n')}\nTu le retrouves aussi dans l'appli LastMile Dock, onglet Chauffeur.`,'Copier',null);return}
+  if(ds.gt){G.gtab=ds.gt}
+  else if(ds.pl){const [i,j]=ds.pl.split('-').map(Number);const opts=[...DRV,'Absent','—'];const cur=G.plan[i][j];const nx=opts[(opts.indexOf(cur)+1)%opts.length];if(nx==='Absent'){G.absW=G.absW||{};G.absW[i+'-'+j]=cur}G.plan[i][j]=nx}
+  else if(ds.vkm){G.veh[+ds.vkm].km+=500}
+  else if(ds.vent){const v=G.veh[+ds.vent];v.ent=Math.ceil((v.km+1)/20000)*20000+20000}
+  else if(b.id==='g-tick'){G.clock=Math.min(20,G.clock+.25);G.live.forEach((l,i)=>{l.done=Math.min(l.tot,l.done+[9,7,4,8,6][i%5])})}
+  else if(b.id==='g-claim'){const R=factRows().filter(r=>r.gap>0);dlg('Réclamation de colis non payés','Texte prêt à envoyer avec l\'export des scans « Livré » en pièce jointe.',
+`Objet : Colis livrés non facturés – préfacturation du mois
+
+Bonjour,
+
+En comparant votre préfacturation avec nos scans de livraison, nous relevons des colis livrés mais non payés :
+
+${R.map(r=>`- ${r.t.n} : ${r.gap} colis, soit ${eur(r.eur,2)}`).join('\n')}
+
+Total : ${eur(R.reduce((a,r)=>a+r.eur,0),2)}
+
+Le détail des scans (date, heure, numéro de colis) est joint. Merci de régulariser sur la prochaine facture.
+
+Cordialement,
+ALD Livraison`,'Copier',null);return}
+  gsave();rG()});
+document.addEventListener('input',e=>{const t=e.target;if(t.dataset&&t.dataset.nf){G.nd=G.nd||{};G.nd[t.dataset.nf]=t.value;return}if(t.id==='n-q'){G.nq=t.value;rCNotes();const n=$('n-q');n.focus();n.setSelectionRange(t.value.length,t.value.length);return}if(t.id==='pr-s'||t.id==='pr-m'){G.prime={seuil:+$('pr-s').value||0,montant:+$('pr-m').value||0};gsave();const id=t.id,pos=t.value;rG();const n=$(id);if(n){n.focus()}return}if(t.dataset&&t.dataset.ctf){G.ct={...(G.ct||{}),[t.dataset.ctf]:t.value};gsave();const f={...CT0,...G.ct};const x=$('ct-txt');if(x)x.value=ctText(f);const btn=$('ct-send');if(btn)btn.textContent=`Déposer dans l'appli de ${f.nom}`}});
+document.addEventListener('change',e=>{const t=e.target;
+if(t.id==='pm'){G.pm=t.value;gsave();rG();return}
+if(t.dataset&&t.dataset.pay&&t.files[0]){const M=G.pm||curM();(G.pay[t.dataset.pay]=G.pay[t.dataset.pay]||{})[M]={at:new Date().toLocaleDateString('fr-FR',{day:'2-digit',month:'2-digit'}),seen:0};gsave();rG();return}
+if(t.id==='pay-all'&&t.files.length){const M=G.pm||curM();let n=0,miss=[];[...t.files].forEach(f=>{const who=G.docs.map(([x])=>x).find(x=>f.name.toLowerCase().includes(x.toLowerCase()));if(who){(G.pay[who]=G.pay[who]||{})[M]={at:new Date().toLocaleDateString('fr-FR',{day:'2-digit',month:'2-digit'}),seen:0};n++}else miss.push(f.name)});gsave();rG();dlg('Fiches déposées',`${n} fiche${n>1?'s':''} envoyée${n>1?'s':''} aux salariés.`,miss.length?`Pas de salarié trouvé pour : ${miss.join(', ')}. Renommez le fichier avec le prénom, ou déposez-le à la main.`:'Toutes les fiches ont trouvé leur salarié.','OK',null);return}
+if(t.dataset&&t.dataset.cdoc&&t.files[0]){const k=t.dataset.cdoc;const z=dz(G.me||'Karim');z[k]={f:t.files[0].name,at:new Date().toLocaleDateString('fr-FR'),exp:(k==='cni'||k==='permis')?new Date(TODAY.getFullYear()+10,TODAY.getMonth(),TODAY.getDate()).toISOString().slice(0,10):null};gsave();rG();return}
+if(t.dataset&&t.dataset.cct&&t.files[0]){const n=t.dataset.cct;const z=dz(n);const ty=document.querySelector(`[data-ctype="${n}"]`)?.value||'CDI';z.contrat={t:ty,f:t.files[0].name,at:new Date().toLocaleDateString('fr-FR'),end:null,seen:null};gsave();rG();return}
+if(t.id==='g-pf2'&&t.files[0]){$('pf2-ok').textContent=`Préfac « ${t.files[0].name} » reçue. Prototype : la liste ci-dessus reste l'exemple.`;return}if(t.id==='g-pd'){G.pd=t.value;gsave();rG();return}if(t.id==='c-me'){G.me=t.value;gsave();rCPlan();return}if(t.id==='g-pf'&&t.files[0]){G.fact=t.files[0].name;gsave();rG()}else if(t.dataset&&t.dataset.doc!==undefined&&t.files[0]){const n=G.docs[+t.dataset.doc];n[1].push([t.files[0].name.replace(/\.[^.]+$/,''),null]);gsave();rG()}});
+
+/* ---------- Events ---------- */
+document.addEventListener('click',e=>{const d=e.target.closest('[data-i],[data-del],[data-pf],[data-ct],[data-won],[data-mt],[data-mf],[data-take],[data-ct2],[data-t]');if(!d)return;const ds=d.dataset;
+  if(ds.t){S.tab=ds.t;tab();save()}
+  else if(d.classList.contains('trh')){S.open=S.open===+ds.i?-1:+ds.i;rTours();save()}
+  else if(ds.del){S.tours.splice(+ds.del,1);S.open=-1;rTours();save()}
+  else if(ds.pf){S.pf=ds.pf;rPens();save()}
+  else if(ds.ct){const p=S.pens[+ds.ct];dlg('Contester la pénalité','Texte prêt à envoyer avec la preuve en pièce jointe.',
+`Objet : Contestation de pénalité du ${p.d}
+
+Bonjour,
+
+Nous contestons la pénalité de ${p.v} € appliquée le ${p.d} sur la tournée ${p.t}, motif « ${p.m} ».
+
+Preuve jointe : ${p.pr}.
+
+Merci de retirer cette pénalité de la prochaine préfacturation.
+
+Cordialement,
+ALD Livraison`,'Marquer comme contestée',()=>{p.s='sent';rPens();rTours()})}
+  else if(ds.won){S.pens[+ds.won].s='won';rPens();save()}
+  else if(ds.mt){S.mtab=ds.mt;S.mf='all';rMarket();save()}
+  else if(ds.mf){S.mf=ds.mf;rMarket();save()}
+  else if(ds.take){const c=S.courses[+ds.take];c.s='taken';rMarket();save();const v=addInv(c.by,`Course express ${c.f} → ${c.to} · ${c.v}`,+c.p);dlg('Course acceptée','La facture est déjà prête. Elle part au client une fois la course faite.',invText(v),'OK',null)}
+  else if(ds.ct2){dlg('Contacter le vendeur','Message envoyé par la messagerie de l\'appli (prototype : rien n\'est envoyé).',`Bonjour, votre annonce « ${ds.ct2} » m'intéresse. Est-elle toujours disponible ?\n\nALD Livraison`,'Envoyer',null)}
+});
+$('tours').addEventListener('input',e=>{const t=e.target;if(!t.dataset.k)return;const x=S.tours[+t.dataset.i];x[t.dataset.k]=t.dataset.k==='n'?t.value:+t.value||0;
+  const id=t.id,pos=t.selectionStart;rTours();const n=$(id);if(n){n.focus();try{n.setSelectionRange(pos,pos)}catch(_){}}save()});
+$('addT').addEventListener('click',()=>{S.tours.push({n:'Nouvelle tournée',c:100,p:1.8,km:100});S.open=S.tours.length-1;rTours();save()});
+document.querySelectorAll('#gerant .box input').forEach(i=>{if(!i.dataset.k)i.addEventListener('input',()=>{rTours();if(S.route)rRoute()})});
+
+function who(){const w=S.who;if(SITE&&w==='chauffeur'){location.replace('../v2/');return}$('entry').hidden=!!w;const allow=w==='chauffeur'?['chauffeur']:['gerant','marche'];
+  for(const b of document.querySelectorAll('nav button[data-t]'))b.hidden=!allow.includes(b.dataset.t);
+  if(w&&!allow.includes(S.tab))S.tab=allow[0];
+  let sw=$('who-sw');if(!sw){sw=document.createElement('button');sw.id='who-sw';sw.className='who';sw.addEventListener('click',()=>{S.who=null;save();who();tab()});$('nav').appendChild(sw)}
+  sw.textContent=w==='chauffeur'?'Espace Chauffeur · changer':'Espace Gérant · changer';sw.style.marginLeft='auto'}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-who]');if(!b)return;S.who=b.dataset.who;S.tab=S.who==='chauffeur'?'chauffeur':'gerant';save();if(location.hash==='#accueil')history.replaceState(null,'',location.pathname+location.search);who();tab();scrollTo(0,0)});
+function tab(){for(const b of document.querySelectorAll('nav button[data-t]')){const on=b.dataset.t===S.tab;b.setAttribute('aria-selected',on);$(b.dataset.t).hidden=!on}}
+
+/* ---------- State ---------- */
+const FIELDS=['gz-base','gz-part','gz-ref','gz-now','s-ch','s-ve','s-co','s-dv'];
+function snap(){const f={};FIELDS.forEach(i=>f[i]=$(i).value);return{...S,f}}
+function save(){try{localStorage.setItem('lmd-v1',JSON.stringify(snap()))}catch(e){}}
+function start(d){
+  let saved=d&&d.tours?d:null;
+  if(!saved){try{saved=JSON.parse(localStorage.getItem('lmd-v1'))}catch(e){}}
+  if(saved&&saved.tours){const f=saved.f||{};delete saved.f;S={...S,...saved};FIELDS.forEach(i=>{if(f[i]!=null)$(i).value=f[i]})}
+  $('o-cr').checked=S.crOn;$('o-end').value=S.end||'depot';$('o-start').value=S.start||'depot';$('o-j1').checked=S.j1!==false;$('o-sh').checked=S.showPda;
+  const h=(location.hash||'').slice(1);if(h==='chauffeur'||h==='gerant'){S.who=h;S.tab=h}else if(h==='accueil'){S.who=null}
+  who();tab();rTours();rPens();rRoute();rMarket();rScan();rG();rInv();
+}
+FIELDS.forEach(i=>$(i).addEventListener('input',save));
+window.claude?.hot?.snapshot(()=>snap());
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+addEventListener('claude:export',e=>e.detail.setRows('#tours',S.tours.map(t=>{const r=calc(t);return{'Tournée':t.n,'Colis/jour':t.c,'Prix/colis':t.p,'Km/jour':t.km,'Marge/jour':r.m.toFixed(2)}})));
+}
+</script>
+<script>document.addEventListener('click',e=>{const b=e.target.closest('#ctab [data-cv]');if(!b)return;const k=b.dataset.cv;const sec=document.getElementById('chauffeur');sec.dataset.cv=k;document.querySelectorAll('#ctab [data-cv]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.cv===k));window.scrollTo(0,0)});</script>
+</body>
+</html>
