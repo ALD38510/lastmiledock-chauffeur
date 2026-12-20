@@ -142,6 +142,16 @@ button:not(:disabled):active{transform:scale(.97)}button{transition:transform .0
 .ofe{font-size:30px}.ofn{color:var(--mute);margin:2px 0 8px;font-size:14px}.ofc ul{margin:8px 0 0;padding-left:18px;line-height:1.6}
 .ofx{position:absolute;top:-11px;right:14px;background:var(--coral);color:#fff;font-size:12px;font-weight:700;border-radius:99px;padding:3px 10px}
 .ofk{margin:26px 0 10px}.ofw2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:6px}.ofw2>div{background:var(--lime);color:var(--deep);border-radius:16px;padding:12px 14px;font-size:14px;line-height:1.4}.ofl{display:grid;gap:8px}.ofl>details{border:1px solid light-dark(#dfe8e4,#1f332d);border-radius:14px;padding:12px 14px}.ofl summary{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;cursor:pointer;list-style:none;min-height:30px}.ofl summary::-webkit-details-marker{display:none}.ofl summary i{font-style:normal;color:var(--coral);font-weight:600;font-size:13px}.ofl details[open] summary i{visibility:hidden}.ofl details[open]{border-color:var(--deep)}.ofl ul{margin:6px 0 2px;padding-left:18px;line-height:1.6}.ofl small{color:var(--mute)}
+.pdays{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin:6px 0 12px}.pdays button{position:relative;min-height:48px;border-radius:14px;background:var(--card);border:1px solid light-dark(#dfe8e4,#1f332d);color:var(--ink);font-weight:700}
+.pdays button[aria-pressed="true"]{background:var(--deep);color:#fff;border-color:var(--deep)}.pdays i{position:absolute;top:-5px;right:-3px;background:var(--coral);color:#fff;font-style:normal;border-radius:99px;width:18px;height:18px;font-size:11px;display:grid;place-items:center}
+.pcards{display:grid;gap:8px}.pcard{display:flex;align-items:center;gap:10px;text-align:left;min-height:64px;border-radius:16px;padding:10px 14px;background:var(--card);border:1px solid light-dark(#dfe8e4,#1f332d);color:var(--ink)}
+.pcard span{display:grid;gap:2px}.pcard small{color:var(--mute);font-weight:400}.pcard em{margin-left:auto;font-style:normal;font-weight:700;background:var(--lime);color:var(--deep);border-radius:99px;padding:8px 14px;white-space:nowrap}
+.pcard.abs{border-color:var(--coral);background:light-dark(#fff4f1,#2a1612)}.pcard.abs em{background:var(--coral);color:#fff}.pcard.dup{border-color:#e0a800}.pcard.off em{background:transparent;color:var(--mute)}
+.pweek{margin-top:14px}.pweek summary{cursor:pointer;font-weight:600;color:var(--mute);padding:8px 0}
+#plsheet{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:25;display:flex;align-items:flex-end;justify-content:center}#plsheet[hidden]{display:none}
+#plsheet .pin{background:var(--bg);width:min(560px,100%);border-radius:22px 22px 0 0;padding:10px 16px 18px;max-height:85vh;overflow:auto}.pgrab{width:44px;height:5px;border-radius:9px;background:#ccc;margin:0 auto 10px}
+#plsheet h3{margin:0}.popts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}.popts button{display:grid;gap:2px;min-height:62px;border-radius:14px;background:var(--card);border:1px solid light-dark(#dfe8e4,#1f332d);color:var(--ink);font-weight:700;font-size:16px}
+.popts small{font-weight:400;color:var(--mute);font-size:12px}.popts .on{background:var(--deep);color:#fff;border-color:var(--deep)}.popts .on small{color:var(--lime)}.popts .pab{border-color:var(--coral)}
 </style>
 </head>
 <body>
@@ -759,9 +769,13 @@ function vPlan(){const day=TODAY.getDay();const cnt={};
   G.plan.forEach(r=>r.forEach((d,j)=>{if(d!=='—'&&d!=='Absent'){const k=j+d;cnt[k]=(cnt[k]||0)+1}}));
   const abs=[];G.plan.forEach((r,i)=>r.forEach((d,j)=>{if(d==='Absent')abs.push(`${DAYS[j]} : ${S.tours[i]?.n||''} sans chauffeur`)}));
   const dups=Object.entries(cnt).filter(([k,v])=>v>1).map(([k])=>`${DAYS[+k[0]]} : ${k.slice(1)} est sur 2 tournées`);
-  return `<div class="box"><div class="hd"><h2>Planning de la semaine</h2><span class="sp"></span><span class="sub">Touchez une case pour changer le chauffeur</span></div>
-  <div class="gw"><div class="gt"><div class="h">Tournée</div>${DAYS.map(d=>`<div class="h">${d}</div>`).join('')}
-  ${S.tours.map((t,i)=>`<div><strong>${esc(t.n)}</strong></div>${DAYS.map((_,j)=>{const d=G.plan[i]?.[j]??'—';return `<button data-pl="${i}-${j}" class="${d==='Absent'?'abs':cnt[j+d]>1?'dup':''}">${esc(d)}</button>`}).join('')}`).join('')}</div></div>
+  let pd=G.pday??((TODAY.getDay()+6)%7);if(!(pd<DAYS.length))pd=0;
+  const busy=j=>{const m={};G.plan.forEach((r,i)=>{const d=r[j];if(d&&d!=='—'&&d!=='Absent')m[d]=(m[d]||0)+1});return m};const bz=busy(pd);
+  return `<div class="box"><div class="hd"><h2>Planning</h2><span class="sp"></span><span class="sub">Touchez une tournée pour choisir le chauffeur</span></div>
+  <div class="pdays">${DAYS.map((d,j)=>{const nA=G.plan.filter(r=>r[j]==='Absent').length;return `<button data-pday="${j}" aria-pressed="${j===pd}">${d}${nA?'<i>!</i>':''}</button>`}).join('')}</div>
+  <div class="pcards">${S.tours.map((t,i)=>{const d=G.plan[i]?.[pd]??'—';const cls=d==='Absent'?'abs':d!=='—'&&bz[d]>1?'dup':d==='—'?'off':'';return `<button class="pcard ${cls}" data-pls="${i}-${pd}"><span><b>${esc(t.n)}</b><small>${d==='Absent'?'⚠️ Sans chauffeur : touchez pour remplacer':d==='—'?'Pas de tournée ce jour':d!=='—'&&bz[d]>1?'⚠️ '+esc(d)+' est sur 2 tournées':'7h30 à 17h30'}</small></span><em>${d==='—'?'—':d==='Absent'?'Absent':esc(d)}</em></button>`}).join('')}</div>
+  <details class="pweek"><summary>Voir toute la semaine en tableau</summary><div class="gw"><div class="gt"><div class="h">Tournée</div>${DAYS.map(d=>`<div class="h">${d}</div>`).join('')}
+  ${S.tours.map((t,i)=>`<div><strong>${esc(t.n)}</strong></div>${DAYS.map((_,j)=>{const d=G.plan[i]?.[j]??'—';return `<button data-pl="${i}-${j}" class="${d==='Absent'?'abs':cnt[j+d]>1?'dup':''}">${esc(d)}</button>`}).join('')}`).join('')}</div></div></details>
   ${abs.length||dups.length?`<div style="margin-top:12px">${[...abs,...dups].map(x=>`<div class="li"><span>${esc(x)}</span><span class="tag r">À régler</span></div>`).join('')}</div>`:'<p class="note">Toutes les tournées ont un chauffeur, sans doublon.</p>'}
   ${(()=>{const A=[];G.plan.forEach((r,i)=>r.forEach((d,j)=>{if(d==='Absent')A.push([i,j])}));if(!A.length)return '';return `<h3 style="margin:14px 0 4px">Remplaçant rapide</h3>${A.map(([i,j])=>{const aw=(G.absW||{})[i+'-'+j];const free=DRV.filter(x=>x!==aw&&!G.plan.some(r=>r[j]===x));return `<div class="li"><span><strong>${DAYS[j]} · ${esc(S.tours[i]?.n||'')}${aw?` (${esc(aw)} absent)`:''}</strong><br><span class="sub">${free.length?`Libres ce jour-là : ${free.join(', ')}`:'Personne de libre : proposez la tournée sur la Place de marché.'}</span></span><span style="display:grid;gap:6px">${free.slice(0,2).map(x=>`<button class="p sm" data-rp="${i}-${j}-${x}">Envoyer à ${x}</button>`).join('')}</span></div>`}).join('')}`})()}
   <p class="note">« Absent » marque une absence (congé, maladie) : la case passe en rouge, et l'appli propose les chauffeurs libres ce jour-là.</p></div>
@@ -872,11 +886,19 @@ function vHome(){const T=gTodo();const h=new Date().getHours();const hi=h<12?'Bo
   ${T.length?`<div class="todo">${T.map(([k,l,e])=>`<button data-gt="${k}"><span>${e}</span>${l}<b>›</b></button>`).join('')}</div>`:''}
   <div class="tiles"><button class="tile" data-off="1"><span class="em">💶</span>Nos offres</button>${GT.map(([k])=>{const [e,l]=TILE[k];const b=gBadge(k);return `<button class="tile" data-gt="${k}"><span class="em">${e}</span>${l}${b?`<i>${b}</i>`:''}</button>`}).join('')}</div>`}
 function syncMini(){['m','p','r'].forEach(k=>{const e=document.getElementById('mk-'+k);if(e)e.textContent=document.getElementById('k-'+k).textContent})}
+
+function plSet(i,j,val){const cur=G.plan[i][j];if(val==='Absent'){G.absW=G.absW||{};G.absW[i+'-'+j]=cur!=='Absent'?cur:G.absW[i+'-'+j]}G.plan[i][j]=val;gsave();rG()}
+function plSheet(key){const [i,j]=key.split('-').map(Number);const cur=G.plan[i][j];const busy={};G.plan.forEach((r,k)=>{if(k!==i&&r[j]&&r[j]!=='—'&&r[j]!=='Absent')busy[r[j]]=S.tours[k]?.n||''});
+  let sh=document.getElementById('plsheet');if(!sh){sh=document.createElement('div');sh.id='plsheet';document.body.appendChild(sh);sh.addEventListener('click',e=>{if(e.target===sh){sh.hidden=true;return}const b=e.target.closest('[data-pv2]');if(!b)return;sh.hidden=true;const [ii,jj]=sh.dataset.k.split('-').map(Number);plSet(ii,jj,b.dataset.pv2)})}
+  sh.dataset.k=key;sh.innerHTML=`<div class="pin" role="dialog" aria-modal="true"><div class="pgrab"></div><h3>${esc(S.tours[i]?.n||'')} · ${DAYS[j]}</h3><p class="sub">Qui fait cette tournée ?</p>
+   <div class="popts">${DRV.map(d=>`<button data-pv2="${d}" class="${d===cur?'on':''}">${esc(d)}${busy[d]?`<small>déjà sur ${esc(busy[d])}</small>`:'<small>libre</small>'}</button>`).join('')}
+   <button data-pv2="Absent" class="${cur==='Absent'?'on':''} pab">Absent<small>à remplacer</small></button><button data-pv2="—" class="${cur==='—'?'on':''}">Pas de tournée<small>repos</small></button></div>
+   <button class="g" style="width:100%;margin-top:12px;min-height:48px" onclick="this.closest('#plsheet').hidden=true">Fermer</button></div>`;sh.hidden=false}
 function rG(){rCPlan();const home=G.gtab==='home';
   $('gtab').innerHTML=home?'':`<button class="chip" data-gt="home">← Accueil</button><span class="gt-t">${TILE[G.gtab][0]} ${TILE[G.gtab][1]}</span>`;
   document.querySelector('#gerant .lead').style.display=G.gtab==='marge'?'':'none';document.querySelector('#gerant .ex').style.display=G.gtab==='marge'?'':'none';
   $('gv-marge').hidden=G.gtab!=='marge';$('gv-marge').style.display=G.gtab==='marge'?'':'none';$('gx').innerHTML=home?vHome():G.gtab==='marge'?'':GV[G.gtab]();syncMini()}
-document.addEventListener('click',e=>{const b=e.target.closest('[data-onb],[data-punch],[data-cgask],[data-cg],[data-pv],[data-exp],[data-inv],[data-camrent],[data-payread],[data-nadd],[data-nedit],[data-nsave],[data-ncancel],[data-rp],[data-mto],[data-send],#ck-send,#fr-add,[data-cam],[data-gt],[data-pl],[data-vkm],[data-vent],#g-tick,#g-claim,[data-ics],[data-plsms],[data-cread],[data-remind],[data-ctt],#ct-send,[data-aide]');if(!b)return;const ds=b.dataset;
+document.addEventListener('click',e=>{const b=e.target.closest('[data-onb],[data-punch],[data-cgask],[data-cg],[data-pv],[data-exp],[data-inv],[data-camrent],[data-payread],[data-nadd],[data-nedit],[data-nsave],[data-ncancel],[data-rp],[data-mto],[data-send],#ck-send,#fr-add,[data-cam],[data-gt],[data-pl],[data-pls],[data-pday],[data-vkm],[data-vent],#g-tick,#g-claim,[data-ics],[data-plsms],[data-cread],[data-remind],[data-ctt],#ct-send,[data-aide]');if(!b)return;const ds=b.dataset;
   if(ds.onb){const me=G.me||'Karim';G.onb[me]=[...new Set([...(G.onb[me]||[]),ds.onb])];gsave();rG();if(ds.onb.startsWith('video'))dlg('Tuto vidéo','Prototype : la vidéo de 1 minute se lance ici.',RULES.find(r=>r[0]===ds.onb)[1],'J\'ai compris',null);return}
   if(ds.punch){const me=G.me||'Karim';const t=new Date().toTimeString().slice(0,5);const H=G.hours[me]=G.hours[me]||[];const r=H.find(x=>x[0]===todayD());if(ds.punch==='in'&&!r)H.push([todayD(),t,null]);if(ds.punch==='out'&&r)r[2]=t;gsave();rG();return}
   if(ds.cgask){const du=$('cg-du').value,au=$('cg-au').value||du;if(!du)return;G.conges.push({d:G.me||'Karim',du,au,m:$('cg-m').value,s:'att'});gsave();rG();return}
@@ -911,7 +933,9 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-onb],[data
       dlg('Ajouter à mon agenda','Le téléchargement n\'est pas possible ici. Dans l\'appli, ce fichier s\'ouvre directement dans Calendrier (iPhone) ou Google Agenda (Android).',t,'Fermer',null)})();return}
   if(ds.plsms){const ws=weekOf(ds.plsms);dlg('Envoyer le planning',`Message prêt pour ${ds.plsms} (prototype : rien n'est envoyé).`,`Salut ${ds.plsms}, ton planning de la semaine :\n${ws.map(w=>`${w.dn} ${w.day.toLocaleDateString('fr-FR')} : ${w.tour||'repos'}`).join('\n')}\nTu le retrouves aussi dans l'appli LastMile Dock, onglet Chauffeur.`,'Copier',null);return}
   if(ds.gt){G.gtab=ds.gt;scrollTo(0,0)}
-  else if(ds.pl){const [i,j]=ds.pl.split('-').map(Number);const opts=[...DRV,'Absent','—'];const cur=G.plan[i][j];const nx=opts[(opts.indexOf(cur)+1)%opts.length];if(nx==='Absent'){G.absW=G.absW||{};G.absW[i+'-'+j]=cur}G.plan[i][j]=nx}
+  else if(ds.pday!=null){G.pday=+ds.pday}
+  else if(ds.pls){plSheet(ds.pls);return}
+  else if(ds.pl){plSheet(ds.pl);return}
   else if(ds.vkm){G.veh[+ds.vkm].km+=500}
   else if(ds.vent){const v=G.veh[+ds.vent];v.ent=Math.ceil((v.km+1)/20000)*20000+20000}
   else if(b.id==='g-tick'){G.clock=Math.min(20,G.clock+.25);G.live.forEach((l,i)=>{l.done=Math.min(l.tot,l.done+[9,7,4,8,6][i%5])})}
