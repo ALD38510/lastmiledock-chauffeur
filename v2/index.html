@@ -184,9 +184,11 @@ function parseText(txt){
     out.push({raw:clean(`${street} ${m[1]} ${m[2]}`),name,dl,colis,town:m[2].trim()})});
   return out;
 }
-function mergeParsed(list){let added=0;for(const p of list){const k=norm(p.raw);if(k.length<8)continue;if(S.day.stops.some(s=>s.key===k||(s.key&&sim(s.key,k)>.85)))continue;S.day.stops.push({id:Date.now()+Math.random(),key:k,raw:p.raw,name:p.name,dl:p.dl,colis:p.colis||1,label:'',lat:null,lon:null,score:0,status:null});added++}return added}
+function mergeParsed(list){let added=0;for(const p of list){const k=norm(p.raw);if(k.length<8)continue;if(S.day.stops.some(s=>s.key===k||(s.key&&sim(s.key,k)>.85&&sameName(s.name,p.name))||looksSame(s,k,p.name)))continue;S.day.stops.push({id:Date.now()+Math.random(),ocr:1,key:k,raw:p.raw,name:p.name,dl:p.dl,colis:p.colis||1,label:'',lat:null,lon:null,score:0,status:null});added++}return added}
+function sameName(a,b){a=norm(a);b=norm(b);if(!a||!b)return true;return a===b||sim(a,b)>=.5||(a.length>=5&&lev(a,b)<=2)}
+function looksSame(s,k,name){if(!s.key)return false;const cp=x=>(x.match(/\b\d{5}\b/)||[])[0],num=x=>(x.match(/^\d{1,4}\b/)||[])[0];const a=s.key,b=k;if(!cp(a)||cp(a)!==cp(b)||!num(a)||num(a)!==num(b))return false;const st=x=>x.replace(/\b\d+\b/g,' ').replace(/\s+/g,' ').trim();return sim(st(a),st(b))>=.5&&sameName(s.name,name)}
 function sim(a,b){const A=new Set(a.split(' ')),B=new Set(b.split(' '));let n=0;A.forEach(x=>{if(B.has(x))n++});return n/Math.max(A.size,B.size)}
-async function geocodeMissing(){const todo=S.day.stops.filter(s=>s.lat==null);let i=0;for(const s of todo){i++;setBusy(`Je place les adresses sur la carte : ${i} sur ${todo.length}`);try{const r=await geocode(s.raw,1);if(r[0]){Object.assign(s,{label:r[0].label,lat:r[0].lat,lon:r[0].lon,score:r[0].score})}else s.score=0}catch(e){s.err=1}}setBusy('');S.day.order=null;save();render()}
+async function geocodeMissing(){const todo=S.day.stops.filter(s=>s.lat==null);let i=0;for(const s of todo){i++;setBusy(`Je place les adresses sur la carte : ${i} sur ${todo.length}`);try{const r=await geocode(s.raw,1);if(r[0]){Object.assign(s,{label:r[0].label,lat:r[0].lat,lon:r[0].lon,score:r[0].score})}else s.score=0}catch(e){s.err=1}}const st=S.day.stops;for(let i=st.length-1;i>=0;i--){const s=st[i];if(!s.ocr||!s.label)continue;if(st.some((o,j)=>j<i&&o.label===s.label&&sameName(o.name,s.name)))st.splice(i,1)}setBusy('');S.day.order=null;save();render()}
 let busy='',busyPct=null;function busyHTML(){return `${esc(busy)}${busyPct!=null?`<span class="prog" style="display:block"><i style="width:${Math.round(busyPct*100)}%"></i></span>`:''}${reading?'<button type="button" class="g sm" id="stopread" style="margin-top:6px">Arrêter et taper les adresses</button>':''}`}
 function setBusy(m,pct=null){busy=m;busyPct=m?pct:null;const b=$('busy');if(b){b.innerHTML=busyHTML();b.hidden=!m}}
 async function ocrImages(blobs){
@@ -204,10 +206,22 @@ async function videoFrames(file){
     if(!isFinite(v.duration)){v.currentTime=1e7;await withTimeout(new Promise(ok=>{v.ondurationchange=ok;v.onseeked=ok}),6000,'format').catch(()=>{});}
     if(!v.videoWidth||!isFinite(v.duration)||!v.duration)throw new Error('format');
     const c=document.createElement('canvas');const sc=Math.min(1,1100/v.videoWidth);c.width=Math.round(v.videoWidth*sc);c.height=Math.round(v.videoHeight*sc);const g=c.getContext('2d');
-    const step=Math.max(1,v.duration/90);const out=[];let miss=0;
-    for(let t=0.2;t<v.duration;t+=step){if(abortRead)throw new Error('stop');
-      try{v.currentTime=t;await withTimeout(new Promise(r=>{v.onseeked=r}),6000,'seek');g.filter='grayscale(1) contrast(1.4)';g.drawImage(v,0,0,c.width,c.height);out.push(await new Promise(r=>c.toBlob(r,'image/jpeg',.9)))}catch(err){if(++miss>=4&&!out.length)throw new Error('format')}
-      setBusy(`Découpage de la vidéo : ${Math.round(t/v.duration*100)} %`,t/v.duration)}
+    const sm=document.createElement('canvas');sm.width=180;sm.height=Math.max(1,Math.round(180*v.videoHeight/v.videoWidth));const sg=sm.getContext('2d',{willReadFrequently:true});
+    const seek=async t=>{v.currentTime=t;await withTimeout(new Promise(r=>{v.onseeked=r}),6000,'seek')};
+    const dt=v.duration>120?v.duration/360:1/3;const cand=[];let miss=0;
+    for(let t=0.1;t<v.duration;t+=dt){if(abortRead)throw new Error('stop');
+      try{await seek(t);sg.drawImage(v,0,0,sm.width,sm.height);const px=sg.getImageData(0,0,sm.width,sm.height).data;const W=sm.width,H=sm.height;const gr=new Float32Array(W*H);for(let i=0;i<W*H;i++)gr[i]=.3*px[4*i]+.59*px[4*i+1]+.11*px[4*i+2];
+        let sh=0;for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++){const i=y*W+x;sh+=Math.abs(4*gr[i]-gr[i-1]-gr[i+1]-gr[i-W]-gr[i+W])}cand.push({t,sh:sh/(W*H),gr})}
+      catch(err){if(++miss>=6&&!cand.length)throw new Error('format')}
+      setBusy(`Recherche des images nettes : ${Math.round(t/v.duration*100)} %`,t/v.duration)}
+    if(!cand.length)throw new Error('format');
+    const med=[...cand].map(x=>x.sh).sort((a,b)=>a-b)[Math.floor(cand.length/2)];
+    const pick=[];for(let w0=0;w0<v.duration;w0+=0.9){const win=cand.filter(x=>x.t>=w0&&x.t<w0+0.9&&x.sh>=med*.75);if(win.length)pick.push(win.reduce((a,b)=>b.sh>a.sh?b:a))}
+    const diff=(a,b)=>{let d=0;for(let i=0;i<a.length;i+=7)d+=Math.abs(a[i]-b[i]);return d/(a.length/7)};
+    const keep=[];for(const f of pick){const l=keep[keep.length-1];if(l&&diff(l.gr,f.gr)<5){if(f.sh>l.sh)keep[keep.length-1]=f}else keep.push(f)}
+    const sel=keep.slice(0,90);const out=[];let i=0;
+    for(const f of sel){if(abortRead)throw new Error('stop');i++;try{await seek(f.t);g.filter='grayscale(1) contrast(1.4)';g.drawImage(v,0,0,c.width,c.height);out.push(await new Promise(r=>c.toBlob(r,'image/jpeg',.92)))}catch(err){}setBusy(`Préparation des images nettes : ${i} sur ${sel.length}`,i/sel.length)}
+    if(window.__lmdDebug)window.__lmdDebug.sel=sel.map(f=>f.t);
     if(!out.length)throw new Error('format');return out;
   }finally{URL.revokeObjectURL(v.src);v.remove()}
 }
@@ -240,7 +254,7 @@ function vStep0(){const url=location.href.split('#')[0];
 function vStep1(){const d=S.day;const n=d.stops.length;
   return `<div class="hl"><div class="sub">Étape 1 sur 6</div><h1>Ajoute tes colis du jour</h1><p>Filme la liste du PDA, ou ajoute les adresses une par une. ${n?`<b>${n} arrêts</b> pour l'instant.`:''}</p><button class="help" data-tuto="1" style="color:var(--lime)">Revoir la vidéo d'exemple</button></div>
   <div class="meth">
-    <label><span class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#e6f5c8" stroke-width="2"><rect x="2" y="6" width="14" height="12" rx="2"/><path d="M16 10l6-3v10l-6-3z"/></svg></span><span>Filmer la liste du PDA (bêta)<small>Fais défiler la liste lentement, pouce à droite. La lecture prend environ 1 minute.</small></span><input type="file" accept="video/*" capture="environment" id="in-vid"></label>
+    <label><span class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#e6f5c8" stroke-width="2"><rect x="2" y="6" width="14" height="12" rx="2"/><path d="M16 10l6-3v10l-6-3z"/></svg></span><span>Filmer la liste du PDA (bêta)<small>Fais défiler lentement et marque une petite pause à chaque écran. Pouce à droite. Si des adresses manquent, refilme seulement la partie manquante.</small></span><input type="file" accept="video/*" capture="environment" id="in-vid"></label>
     <label><span class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#e6f5c8" stroke-width="2"><rect x="3" y="6" width="18" height="14" rx="3"/><circle cx="12" cy="13" r="4"/><path d="M8 6l2-3h4l2 3"/></svg></span><span>Photos de l'écran ou de la feuille de route (bêta)<small>Une ou plusieurs photos</small></span><input type="file" accept="image/*" multiple id="in-img"></label>
   </div>
   <p class="sub" id="busy" ${busy?'':'hidden'} style="font-weight:600;color:var(--deep)">${busyHTML()}</p>
@@ -248,6 +262,7 @@ function vStep1(){const d=S.day;const n=d.stops.length;
     <input id="q" placeholder="Ex. 52 route de Pont de Beauvoisin La Bridoire" autocomplete="off"><div class="sugg" id="sugg" hidden></div>
     <div class="row" style="margin-top:8px"><label class="sub">Colis<input id="qc" type="number" min="1" value="1"></label><label class="sub">Nom (facultatif)<input id="qn" placeholder="Pour retrouver le colis"></label></div><label class="sub" style="display:block;margin-top:8px">Téléphone du client (facultatif)<input id="qp" type="tel" inputmode="tel" placeholder="Pour le prévenir de ton arrivée"></label>
     <button class="help" id="paste">Ou coller une liste d'adresses</button></div>
+  ${n?(()=>{const col=d.stops.reduce((a,s)=>a+(s.colis||1),0);const e=d.expected;const ok=e&&(col>=e||n>=e);return `<div class="box"><h3>Contrôle avec le PDA</h3><label class="sub">Nombre « À faire » affiché sur ton PDA<input id="exp" type="number" inputmode="numeric" value="${e||''}" placeholder="Ex. 78"></label>${e?`<p style="margin-top:8px" class="${ok?'ok':'bad'}"><b>${ok?`C'est complet : ${n} arrêts, ${col} colis.`:`Il manque environ ${e-Math.max(col,n)} colis.`}</b></p>${ok?'':'<p class="note">Pas besoin de tout refilmer : filme seulement la partie de la liste qui manque, ou ajoute les adresses à la main. Les doublons sont retirés tout seuls.</p>'}`:''}</div>`})():''}
   <div class="box"><div style="display:flex;gap:8px;align-items:center"><h3 style="flex:1">Ma liste (${n})</h3>${n?'<button class="g sm" id="clear">Tout effacer</button>':''}</div>${stopsList(null,{edit:true})}</div>
   <button class="a w" id="to2" ${n&&d.stops.every(s=>s.lat!=null)?'':'disabled'}>Calculer ma tournée</button>
   ${n&&d.stops.some(s=>s.lat==null)?'<p class="note">Corrige les adresses « Introuvable » avant de continuer.</p>':''}`}
@@ -271,6 +286,16 @@ function vStep3(){const d=S.day;
   <button class="a w" id="to4">Tout est chargé</button>`}
 function findHits(q){const d=S.day;q=norm(q);if(q.length<3)return[];return d.order.map((i,k)=>[k,d.stops[i]]).filter(([k,s])=>norm((s.name||'')+' '+(s.label||s.raw)).includes(q)).slice(0,4)}
 function showFound(h){$('found').innerHTML=h.length?h.map(([k,s])=>`<div class="hl pop" style="margin:10px 0 0"><div class="sub">${esc(s.name||'')} ${esc(s.label||s.raw)}</div><div class="big">N° ${k+1}</div><div>${zoneOf(k)}</div></div>`).join(''):'<p class="note">Aucun colis trouvé. Vérifie l\'orthographe.</p>'}
+const lev=(a,b)=>{if(Math.abs(a.length-b.length)>1)return 9;const m=[...Array(b.length+1).keys()];for(let i=1;i<=a.length;i++){let p=m[0];m[0]=i;for(let j=1;j<=b.length;j++){const t=m[j];m[j]=Math.min(m[j]+1,m[j-1]+1,p+(a[i-1]===b[j-1]?0:1));p=t}}return m[b.length]};
+function matchLabel(txt){const d=S.day;const ocr=norm(txt).split(' ').filter(Boolean);const O=new Set(ocr);
+  const toks=s=>{const n=norm(s.name||'').split(' ').filter(x=>x.length>=3);const a=norm(s.label||s.raw).replace(/ GEO$/,'').split(' ');const num=a.find(x=>/^\d{1,4}[A-Z]?$/.test(x));const st=a.filter(x=>x.length>=3&&!/^\d+$/.test(x));return{n,num,st}};
+  const T=d.order.map(i=>toks(d.stops[i]));const N=T.length;const df={};T.forEach(t=>new Set([...t.n,...t.st]).forEach(w=>df[w]=(df[w]||0)+1));
+  const idf=w=>Math.log((N+1)/(df[w]||1));const has=w=>O.has(w)||(w.length>=5&&ocr.some(o=>o.length>=4&&lev(o,w)<=1));
+  const sc=T.map((t,k)=>{let s=0,strong=0;t.n.forEach(w=>{if(has(w)){s+=2*idf(w)+0.5;strong++}});let stHit=0;t.st.forEach(w=>{if(has(w)){s+=idf(w);if(idf(w)>0.3)stHit++}});let nm=0;if(t.num&&O.has(t.num)&&stHit){s+=1.5;strong++;nm=1}if(stHit)strong++;return{k,s,strong,nm}}).sort((a,b)=>b.s-a.s);
+  const [a,b]=sc;if(!a||a.s<1.2)return{sure:null,top:[]};const sure=a.strong>=2&&(!b||a.s>=b.s*1.6+0.3||(a.nm&&!b.nm&&a.s-b.s>=1.2));return{sure:sure?a.k:null,top:sc.filter(x=>x.s>=Math.max(1,a.s*.5)).slice(0,3).map(x=>x.k)}}
+function showLabel(m){const d=S.day;if(m.sure!=null){showFound([[m.sure,d.stops[d.order[m.sure]]]]);return}
+  if(!m.top.length){$('found').innerHTML='<p class="note">Étiquette pas reconnue. Tape 3 lettres du nom ou de la rue.</p>';return}
+  $('found').innerHTML=`<p class="note" style="margin-top:10px"><b>Pas sûr à 100 %.</b> C'est lequel ?</p>`+m.top.map(k=>{const s=d.stops[d.order[k]];return `<button class="g w" data-pick="${k}" style="margin-top:6px;text-align:left;min-height:56px">${esc(s.name||'')} ${esc(s.label||s.raw)}</button>`}).join('')+`<p class="note">Aucun ? Tape 3 lettres du nom ou de la rue.</p>`}
 function zoneOf(k){const t=Math.ceil(S.day.order.length/3);return k<t?'Côté porte':k<2*t?'Milieu':'Fond du camion'}
 
 function odo(which){const d=S.day;const v=which==='start'?d.kmStart:d.kmEnd;
@@ -371,10 +396,11 @@ document.addEventListener('change',async e=>{const t=e.target;
   if(t.id==='in-vid'||t.id==='in-img'){const fs=[...t.files];t.value='';if(reading){toast('Une lecture est déjà en cours');return}if(fs.length)await importFiles(fs)}
   if(t.id==='st'){S.start=t.value;S.day.order=null;save();if(t.value==='gps')locate()}
   if(t.id==='en'){S.end=t.value;S.day.order=null;save()}
+  if(t.id==='exp'){S.day.expected=+t.value||null;save();render();return}
   if(t.id==='j1'){S.day.j1=t.checked;S.day.order=null;save()}
   if(t.id==='odo-f'&&t.files[0]){try{setBusy('Lecture du compteur…');const w=await withTimeout(getWorker(),45000,'dl');const r=await w.recognize(t.files[0]);const m=(r.data.text.replace(/\s/g,' ').match(/\d{4,7}/g)||[]).sort((a,b)=>b.length-a.length)[0];setBusy('');if(m){$('odo-v').value=m;toast('Kilométrage lu : vérifie le chiffre')}else toast('Chiffre non lu, tape-le à la main')}catch(err){setBusy('');toast('Lecture impossible, tape le chiffre')}}
   if(t.id==='m-ph'&&t.files[0]){try{pendingPhoto=await shrink(t.files[0]);$('m-prev').innerHTML=`<img src="${pendingPhoto}" style="width:100%;border-radius:10px;margin-top:8px" alt="">`}catch(err){toast('Photo illisible')}}
-  if(t.id==='lbl'&&t.files[0]){try{toast('Lecture de l\'étiquette…');const w=await withTimeout(getWorker(),45000,'dl');const r=await w.recognize(t.files[0]);const words=norm(r.data.text).split(' ').filter(x=>x.length>3);const d=S.day;let best=null,bs=0;d.order.forEach((i,k)=>{const s=d.stops[i];const hay=norm((s.name||'')+' '+(s.label||s.raw));const sc=words.filter(w=>hay.includes(w)).length;if(sc>bs){bs=sc;best=[k,s]}});showFound(best&&bs>=2?[best]:[])}catch(err){toast('Lecture impossible, tape le nom')}}
+  if(t.id==='lbl'&&t.files[0]){try{toast('Lecture de l\'étiquette…');const w=await withTimeout(getWorker(),45000,'dl');const r=await w.recognize(t.files[0]);showLabel(matchLabel(r.data.text))}catch(err){toast('Lecture impossible, tape le nom')}}
 });
 function locate(){if(!navigator.geolocation){toast('Position indisponible');return}navigator.geolocation.getCurrentPosition(p=>{S.gps={lat:p.coords.latitude,lon:p.coords.longitude,label:'Ma position'};save();toast('Position enregistrée')},()=>toast('Position refusée'),{enableHighAccuracy:true,timeout:10000})}
 let pendingPhoto=null;
@@ -395,6 +421,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('button,[da
   if(id==='d-add'){const n=$('d-name').value.trim(),ph=$('d-ph').value.trim();if(!n){toast('Indique le prénom du chauffeur');return}S.drivers.push({name:n,phone:ph,at:new Date().toLocaleDateString('fr-FR')});xp(15,'Chauffeur ajouté');save();render();return}
   if(ds.ddel){S.drivers.splice(+ds.ddel,1);save();render();return}
   if(ds.close!==undefined){dlgClose();render();return}
+  if(ds.pick!==undefined){const k=+ds.pick;showFound([[k,d.stops[d.order[k]]]]);return}
   if(id==='stopread'){abortRead=true;stopKo();setBusy('Arrêt en cours…');return}
   if(id==='typeit'){dlgClose();render();setTimeout(()=>{const q=$('q');if(q){q.scrollIntoView&&q.scrollIntoView({block:'center'});q.focus()}},60);return}
   if(ds.tuto){tuto(+ds.tuto);return}
@@ -431,6 +458,7 @@ $('ov').addEventListener('click',e=>{if(e.target.id==='ov'&&S.onboarded)dlgClose
 document.querySelector('.logo').addEventListener('click',settings);
 render();
 if(!S.onboarded)onb(0);
+if(location.hash==='#debug'){window.__lmdDebug={videoFrames,parseText,matchLabel,mergeParsed,S:()=>S}}
 }
 </script>
 </body>
