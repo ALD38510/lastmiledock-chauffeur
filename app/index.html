@@ -1805,11 +1805,11 @@ Object.assign(TILE,{fac:['🧾','Mes factures'],fdr:['🗺️','Feuilles de rout
 GT.splice(GT.findIndex(x=>x[0]==='fact'),0,['fac','Mes factures']);GT.splice(GT.findIndex(x=>x[0]==='plan')+1,0,['fdr','Feuilles de route']);
 Object.assign(GV,{fac:vFac,fdr:vFdr});ROLES.chef[1].push('fdr');ROLES.compta[1].push('fac');
 {const _gt3=gTodo;gTodo=function(){const t=_gt3();try{const L=G.fac.filter(f=>f.st!=='paid'&&days(new Date(f.ech+'T12:00'))<0);if(L.length)t.push(['fac',`${L.length} facture${L.length>1?'s':''} en retard de paiement (${eur(L.reduce((a,f)=>a+facTot(f).ttc,0))})`,'🧾',L.length])}catch(_){}return t}}
-{const _rce3=rCExtra;rCExtra=function(){_rce3();const me=ME();$('c-extra').insertAdjacentHTML('afterbegin',`<button class="p" data-fdr="${esc(me)}" style="width:100%;margin-bottom:12px">🗺️ Ma feuille de route du jour</button>`)}}
+
 /* Clics et saisies */
 document.addEventListener('click',e=>{const b=e.target.closest('[data-fdr],[data-fdrd],[data-facnew],[data-facladd],[data-facldel],[data-factours],[data-facprev],[data-facok],[data-facpdf],[data-facpaid],[data-facexp]');if(!b)return;const ds=b.dataset;const day=()=>{const d=new Date(TODAY);d.setDate(d.getDate()+(+G.fdrD||0));return d};
   if(ds.fdrd!=null){G.fdrD=+ds.fdrd;gsave();rG();return}
-  if(ds.fdr){const d=b.closest('#c-extra')?new Date(TODAY):day();const j=(d.getDay()+6)%7;const L=ds.fdr==='*'?DRV.filter(n=>G.plan.some(r=>r[j]===n)):[ds.fdr];pdfShow(L.map(n=>fdrPage(d,n)));return}
+  if(ds.fdr){const d=ds.fdrme?new Date(TODAY):day();const j=(d.getDay()+6)%7;const L=ds.fdr==='*'?DRV.filter(n=>G.plan.some(r=>r[j]===n)):[ds.fdr];pdfShow(L.map(n=>fdrPage(d,n)));return}
   if(ds.facnew!=null){G.facD=ds.facnew==='1'?{ci:G.cli.length?0:'',c:{},d:isoL(TODAY),per:moisL(new Date(TODAY.getFullYear(),TODAY.getMonth()-(TODAY.getDate()<15?1:0),1)),tva:20,dl:30,l:[{d:'',q:1,p:0}]}:null;gsave();rG();return}
   const D=G.facD;
   if(ds.facladd&&D){D.l.push({d:'',q:1,p:0});gsave();rG();return}
@@ -1827,6 +1827,27 @@ document.addEventListener('change',e=>{const t=e.target,d=t.dataset||{};const D=
   if(d.soclogo&&t.files&&t.files[0]){const f=t.files[0];const img=new Image();img.onload=()=>{const k=Math.min(1,300/Math.max(img.width,img.height));const c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);G.soc={...SOC(),logo:c.toDataURL('image/png')};gsave();rG();toast('Logo ajouté 🎨');URL.revokeObjectURL(img.src)};img.src=URL.createObjectURL(f);return}
   if(!D)return;if(d.facf){D[d.facf]=t.value;gsave();setTimeout(rG,0);return}if(d.facc){D.c={...D.c,[d.facc]:t.value};gsave();return}if(d.facl){const [k,f]=d.facl.split('|');D.l[+k][f]=t.value;gsave();setTimeout(rG,0);return}
 });
+/* Prime du mois : résultats et prime de chaque chauffeur */
+function pmData(){const B={seuil:97,montant:100,qs:85,qm:50,...(G.prime||{})};const s=SOC();const pe=parseFloat(String(s.primeE||'0,30').replace(',','.'))||0,ps=parseFloat(String(s.primeS||'110').replace(',','.'))||0;const on=(G.pm||{}).on!==false;
+  const R=DEMO?[['Karim',2520,98.6,1,0,21],['Julie',2370,97.4,4,1,21],['Mehdi',2180,95.1,9,3,20],['Sarah',2390,98.9,0,0,21],['Thomas',1890,96.2,6,2,19]]:[];
+  return {B,pe,ps,on,L:R.map(([n,l,r,a,rt,jw])=>{const sc=Math.round(r*.8+Math.max(0,20-a-rt*2));const moy=l/jw;const pc=on&&moy>ps?Math.round((l-ps*jw)*pe*100)/100:0;const p1=r>=B.seuil?B.montant:0;const pq=sc>=B.qs?B.qm:0;return{n,l,r,a,rt,jw,sc,moy,pc,p1,pq,tot:pc+p1+pq}})}}
+const bar=(v,max,c)=>`<span class="bar" style="display:block;margin:4px 0 2px"><i style="left:0;width:${Math.max(3,Math.min(100,v/max*100))}%;background:${c||'var(--deep)'}"></i></span>`;
+function vPm(){const P=pmData();return `<div class="box" style="margin-bottom:20px"><div class="hd"><h2>💶 Primes du mois</h2><span class="sp"></span><span class="sub">Total ${eur(P.L.reduce((a,x)=>a+x.tot,0))}</span></div>
+  ${P.L.map(x=>`<div class="li"><span><strong>${esc(x.n)}</strong><br><span class="sub">${Math.round(x.moy)} colis/jour en moyenne · ${x.r.toLocaleString('fr-FR')} % du premier coup · qualité ${x.sc}/100</span><br><span class="sub">${P.on?`Colis : ${eur(x.pc,2)} · `:''}Premier coup : ${eur(x.p1)} · Qualité : ${eur(x.pq)}</span></span><b>${eur(x.tot,2)}</b></div>`).join('')||'<p class="note">Les primes se calculent toutes seules avec les tournées de vos chauffeurs (colis livrés, avis de passage, retards).</p>'}
+  <div class="opt" style="margin-top:8px"><label><input type="checkbox" data-pmon ${P.on?'checked':''}> Prime au colis : ${String(P.pe).replace('.',',')} € par colis au-delà de ${P.ps} colis/jour en moyenne (réglable dans Infos de ma société)</label></div>
+  ${P.L.length?'<button class="g sm" data-pmexp="1" style="margin-top:8px">📊 Export des primes pour la paie (Excel)</button>':''}
+  <p class="note">Chaque chauffeur voit ses résultats et sa prime en direct dans son espace. Attention : pas de prime au colis ou au kilomètre pour un camion de plus de 3,5 t (règles européennes sur la sécurité routière). La prime doit aussi être prévue au contrat ou dans une note écrite.</p></div>`}
+function pmCard(){const P=pmData();const me=ME();const x=P.L.find(y=>y.n===me);if(!x)return `<div class="hl" style="margin:0 0 12px"><b>🏆 Ma prime du mois</b><br><span style="font-size:14px">Tes résultats et ta prime s'afficheront ici au fil de tes tournées.</span></div>`;
+  const left=Math.max(0,Math.ceil(P.ps-x.moy));
+  return `<div class="hl" style="margin:0 0 12px"><div style="display:flex;justify-content:space-between;align-items:center"><b>🏆 Ma prime du mois</b><b style="font-size:24px">${eur(x.tot,2)}</b></div>
+  ${P.on?`<div style="font-size:14px;margin-top:6px">📦 ${Math.round(x.moy)} colis/jour en moyenne ${x.moy>P.ps?`· <b>+${eur(x.pc,2)}</b> 🎉`:`· encore ${left} colis/jour pour débloquer ${String(P.pe).replace('.',',')} € par colis`}</div>${bar(x.moy,P.ps*1.2,x.moy>P.ps?'var(--lime)':'#fff')}`:''}
+  <div style="font-size:14px">🎯 ${x.r.toLocaleString('fr-FR')} % livrés du premier coup ${x.p1?`· <b>+${eur(x.p1)}</b> ✅`:`· objectif ${P.B.seuil} %`}</div>${bar(x.r-90,P.B.seuil-90,x.p1?'var(--lime)':'#fff')}
+  <div style="font-size:14px">⭐ Qualité ${x.sc}/100 ${x.pq?`· <b>+${eur(x.pq)}</b>`:`· objectif ${P.B.qs}`}</div>${bar(x.sc,100,x.pq?'var(--lime)':'#fff')}
+  <div style="font-size:12px;opacity:.8;margin-top:4px">Estimation, versée avec ton salaire si le gérant la valide.</div></div>`}
+{const _eq=GV.equipe;GV.equipe=()=>vPm()+_eq()}
+{const _rct=rCTop;rCTop=function(){_rct();$('c-top').insertAdjacentHTML('afterbegin',pmCard()+`<button class="p" data-fdr="${esc(ME())}" data-fdrme="1" style="width:100%;margin-bottom:12px">🗺️ Ma feuille de route du jour</button>`)}}
+document.addEventListener('change',e=>{if(e.target.dataset&&e.target.dataset.pmon!=null){G.pm={...(G.pm||{}),on:e.target.checked};gsave();rG()}});
+document.addEventListener('click',e=>{if(!e.target.closest('[data-pmexp]'))return;const P=pmData();dlFile('primes-du-mois.csv',['Chauffeur;Colis;Jours;Moyenne/jour;Prime colis;Prime premier coup;Prime qualité;Total',...P.L.map(x=>[x.n,x.l,x.jw,x.moy.toFixed(1),x.pc.toFixed(2),x.p1,x.pq,x.tot.toFixed(2)].join(';'))].join('\n'),'text/csv','Export des primes')});
 try{rG()}catch(_){}
 }
 </script>
