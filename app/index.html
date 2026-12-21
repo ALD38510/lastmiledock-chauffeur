@@ -447,7 +447,7 @@ Prix révisé demandé : ${g.np.toFixed(3)} €
 Merci d'appliquer ce prix à partir de la prochaine facturation.
 
 Cordialement,
-ALD Livraison`,'C\'est envoyé',null)});
+${(G.soc&&G.soc.nom)||'Ma société'}`,'C\'est envoyé',null)});
 
 /* ---------- Chauffeur ---------- */
 const DEPOT={a:'Dépôt · La Motte-Servolex',lat:45.5945,lon:5.8770};
@@ -609,9 +609,9 @@ function rMarket(){
   }
 }
 $('pform').addEventListener('submit',e=>{e.preventDefault();
-  if(S.mtab==='cam'){(S.cams=S.cams||JSON.parse(JSON.stringify(CAM0))).unshift({t:$('cm-t').value,o:$('cm-o').value,where:$('cm-w').value,when:$('cm-d').value,p:+$('cm-p').value||0,pc:+$('cm-pc').value||0,by:'ALD Livraison',mine:1})}
-  else if(S.mtab==='courses'){S.courses.unshift({f:$('pc-f').value,to:$('pc-t').value,w:$('pc-w').value,v:$('pc-v').value||'—',p:+$('pc-p').value,by:'ALD Livraison',s:'mine'})}
-  else{const k=$('pa-k').value;S.ads.unshift({k,t:$('pa-t').value,d:$('pa-d').value||'',p:+$('pa-p').value,by:'ALD Livraison',ic:k})}
+  if(S.mtab==='cam'){(S.cams=S.cams||JSON.parse(JSON.stringify(CAM0))).unshift({t:$('cm-t').value,o:$('cm-o').value,where:$('cm-w').value,when:$('cm-d').value,p:+$('cm-p').value||0,pc:+$('cm-pc').value||0,by:(G.soc&&G.soc.nom)||'Ma société',mine:1})}
+  else if(S.mtab==='courses'){S.courses.unshift({f:$('pc-f').value,to:$('pc-t').value,w:$('pc-w').value,v:$('pc-v').value||'—',p:+$('pc-p').value,by:(G.soc&&G.soc.nom)||'Ma société',s:'mine'})}
+  else{const k=$('pa-k').value;S.ads.unshift({k,t:$('pa-t').value,d:$('pa-d').value||'',p:+$('pa-p').value,by:(G.soc&&G.soc.nom)||'Ma société',ic:k})}
   S.mf='all';rMarket();save()});
 
 /* ---------- Ma société en vrai : comptes et synchro ---------- */
@@ -1375,7 +1375,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-onb],[data
   if(ds.send){const inp=$(ds.send==='g'?'gm-msg':'cm-msg');const t=inp.value.trim();if(!t)return;if(ds.send==='g'){const to=G.mto||DRV[0];(to==='__all'?DRV:[to]).forEach(d=>{(G.msgs[d]=G.msgs[d]||[]).push({f:'g',t,at:now()})})}else{const me=G.me||DRV[0]||'Moi';(G.msgs[me]=G.msgs[me]||[]).push({f:'c',t,at:now()})}gsave();rG();return}
   if(b.id==='ck-send'){const ok=[...document.querySelectorAll('[data-ckok]')].every(x=>x.checked)&&!$('ck-note').value.trim();G.checks.push({d:G.me||DRV[0]||'Moi',v:+$('ck-v').value,at:now(),ok:ok?1:0,note:$('ck-note').value.trim()||'Case non cochée',m:($('ck-m')||{}).value||'matin',ph:[...document.querySelectorAll('[data-ckph]')].filter(x=>x.files&&x.files.length).length});gsave();rG();toast('Check enregistré ✅ Le gérant le voit dans Véhicules.');return}
   if(b.id==='fr-add'){const e2=+$('fr-e').value;if(!e2)return;G.frais.push({d:G.me||DRV[0]||'Moi',ty:$('fr-t').value,e:e2,at:now()});gsave();rG();return}
-  if(ds.cam){const c=S.cams[+ds.cam];c.res=1;save();rMarket();dlg('Réserver ce camion',`Message prêt pour ${c.by} (prototype : rien n'est envoyé).`,`Bonjour, votre ${c.t} à ${c.where} (${c.when}) m'intéresse${c.o==='loc'?' en location':c.o==='drv'?' avec chauffeur':''}. Est-il toujours disponible ?\n\nALD Livraison`,'Envoyer',null);return}
+  if(ds.cam){const c=S.cams[+ds.cam];c.res=1;save();rMarket();dlg('Réserver ce camion',`Message prêt pour ${c.by} (prototype : rien n'est envoyé).`,`Bonjour, votre ${c.t} à ${c.where} (${c.when}) m'intéresse${c.o==='loc'?' en location':c.o==='drv'?' avec chauffeur':''}. Est-il toujours disponible ?\n\n${(G.soc&&G.soc.nom)||'Ma société'}`,'Envoyer',null);return}
   if(ds.aide){const L={mut:'Mutuelle santé transport',prev:'Prévoyance',rcp:'RC pro et assurances',pj:'Protection juridique',paie:'Fiches de paie',contrat:'Contrats et droit du travail',litige:'Litige avec un donneur d\'ordre',compta:'Comptabilité et fiscalité'}[ds.aide];dlg('Être rappelé : '+L,'Décrivez votre besoin en quelques mots. Prototype : rien n\'est envoyé.',`Bonjour,\n\nJe suis gérant d'une société de livraison (${S.tours.length} tournées). J'ai besoin d'aide pour : \n\nCréneau préféré pour être rappelé : \n\nMerci.`,'Envoyer la demande',()=>{G.aide=G.aide||[];G.aide.unshift({k:ds.aide,l:L,at:new Date().toLocaleDateString('fr-FR')});gsave();rG()});return}
   if(ds.ctt){G.ct={...ctF(),t:ds.ctt,essai:''};gsave();rG();return}
   if(b.id==='ct-send'){const f=ctF();const n=(f.key||f.nom||'').trim();if(!n){toast('Choisissez le salarié.');return}const em=(G.emp||[]).find(x=>x.n===n);if(em){['nat','nais','qualif'].forEach(k=>{if(f[k])em[k]=f[k]})}const z=dz(n);if(!G.docs.some(([x])=>x===n))G.docs.push([n,[]]);z.contrat={t:f.t,f:`contrat-${f.t}-${n}.pdf`,txt:$('ct-txt').value,at:new Date().toLocaleDateString('fr-FR'),atT:new Date().toLocaleDateString('fr-FR')+' à '+new Date().toTimeString().slice(0,5),end:f.t==='CDD'&&/^\d{4}-/.test(f.fin||'')?f.fin:null,seen:null};gsave();rG();dlg('Contrat déposé',`${n} le voit tout de suite dans son espace, rubrique « Mes documents ». Vous verrez quand il l'aura ouvert.`,$('ct-txt').value,'Fermer',null);return}
@@ -1417,7 +1417,7 @@ Total : ${eur(R.reduce((a,r)=>a+r.eur,0),2)}
 Le détail des scans (date, heure, numéro de colis) est joint. Merci de régulariser sur la prochaine facture.
 
 Cordialement,
-ALD Livraison`,'Copier',null);return}
+${(G.soc&&G.soc.nom)||'Ma société'}`,'Copier',null);return}
   gsave();rG()});
 document.addEventListener('input',e=>{const t=e.target;if(t.dataset&&t.dataset.nf){G.nd=G.nd||{};G.nd[t.dataset.nf]=t.value;return}if(t.id==='n-q'){G.nq=t.value;rCNotes();const n=$('n-q');n.focus();n.setSelectionRange(t.value.length,t.value.length);return}if(t.id==='pr-s'||t.id==='pr-m'||t.id==='pr-qs'||t.id==='pr-qm'){G.prime={seuil:+$('pr-s').value||0,montant:+$('pr-m').value||0,qs:+($('pr-qs')||{}).value||0,qm:+($('pr-qm')||{}).value||0};gsave();const id=t.id,pos=t.value;rG();const n=$(id);if(n){n.focus()}return}if(t.dataset&&t.dataset.rhn){G.rhNew={...(G.rhNew||{}),[t.dataset.rhn]:t.value};gsave();return}if(t.dataset&&t.dataset.socf){G.soc={...SOC0,...(G.soc||{}),[t.dataset.socf]:t.value};gsave();const x=$('ct-txt');if(x)x.value=ctText(ctF());return}if(t.dataset&&t.dataset.ctf){G.ct={...ctF(),[t.dataset.ctf]:t.value};gsave();const f=ctF();const x=$('ct-txt');if(x)x.value=ctText(f);const btn=$('ct-send');if(btn)btn.textContent=`Déposer dans l'appli de ${f.key||f.nom} pour signature`}});
 document.addEventListener('change',e=>{const t=e.target;
@@ -1457,12 +1457,12 @@ Preuve jointe : ${p.pr}.
 Merci de retirer cette pénalité de la prochaine préfacturation.
 
 Cordialement,
-ALD Livraison`,'Marquer comme contestée',()=>{p.s='sent';rPens();rTours()})}
+${(G.soc&&G.soc.nom)||'Ma société'}`,'Marquer comme contestée',()=>{p.s='sent';rPens();rTours()})}
   else if(ds.won){S.pens[+ds.won].s='won';rPens();save()}
   else if(ds.mt){S.mtab=ds.mt;S.mf='all';rMarket();save()}
   else if(ds.mf){S.mf=ds.mf;rMarket();save()}
   else if(ds.take){const c=S.courses[+ds.take];c.s='taken';rMarket();save();const v=addInv(c.by,`Course express ${c.f} → ${c.to} · ${c.v}`,+c.p);dlg('Course acceptée','La facture est déjà prête. Elle part au client une fois la course faite.',invText(v),'OK',null)}
-  else if(ds.ct2){dlg('Contacter le vendeur','Message envoyé par la messagerie de l\'appli (prototype : rien n\'est envoyé).',`Bonjour, votre annonce « ${ds.ct2} » m'intéresse. Est-elle toujours disponible ?\n\nALD Livraison`,'Envoyer',null)}
+  else if(ds.ct2){dlg('Contacter le vendeur','Message envoyé par la messagerie de l\'appli (prototype : rien n\'est envoyé).',`Bonjour, votre annonce « ${ds.ct2} » m'intéresse. Est-elle toujours disponible ?\n\n${(G.soc&&G.soc.nom)||'Ma société'}`,'Envoyer',null)}
 });
 $('tours').addEventListener('input',e=>{const t=e.target;if(!t.dataset.k)return;const x=S.tours[+t.dataset.i];x[t.dataset.k]=t.dataset.k==='n'?t.value:+String(t.value).replace(',','.').replace(/[^\d.]/g,'')||0;
   rTours(true);save()});
@@ -1532,7 +1532,7 @@ function vEtat(){const td=dmToday();return `<div class="box" style="margin-botto
 function vPod(){const q=(G.podq||'').toLowerCase();const L=G.pod.filter(p=>!q||(p.a+' '+p.d).toLowerCase().includes(q)).slice().reverse();
   return `<div class="box" style="margin-top:20px"><div class="hd"><h2>📸 Preuves de livraison</h2><span class="sp"></span><span class="sub">Photo + heure + GPS</span></div>
   <input id="pod-q" placeholder="🔎 Chercher une adresse ou un chauffeur (réclamation client)" value="${esc(G.podq||'')}" style="margin-bottom:8px">
-  ${L.map(p=>`<div class="li"><span><strong>${esc(p.a)}</strong><br><span class="sub">${esc(p.d)} · ${esc(p.at)} · GPS ${esc(p.gps||'—')}</span></span><span style="display:grid;gap:6px">${p.gps?`<a class="g sm" style="display:grid;place-items:center;text-decoration:none;border-radius:12px;padding:6px 10px" href="https://www.google.com/maps?q=${encodeURIComponent(p.gps)}" target="_blank" rel="noopener">Voir sur la carte</a>`:''}<span class="tag">📷 Photo</span></span></div>`).join('')||'<p class="note">Aucune preuve pour le moment. Le chauffeur prend la photo au moment du « Livré ».</p>'}
+  ${L.map(p=>`<div class="li"><span><strong>${esc(p.a)}</strong><br><span class="sub">${esc(p.d)} · ${esc(p.at)} · GPS ${esc(p.gps||'—')}</span></span><span style="display:grid;gap:6px">${p.gps?`<a class="g sm" style="display:grid;place-items:center;text-decoration:none;border-radius:12px;padding:6px 10px" href="https://www.google.com/maps?q=${encodeURIComponent(p.gps)}" target="_blank" rel="noopener">Voir sur la carte</a>`:''}<button class="g sm" data-litfrom="${esc(p.a)}">⚖️ Litige</button></span></div>`).join('')||'<p class="note">Aucune preuve pour le moment. Le chauffeur prend la photo au moment du « Livré ».</p>'}
   <p class="note">En cas de « colis non reçu », vous retrouvez la photo, l'heure et la position exacte en 10 secondes. Dans l'appli finale, les photos arrivent ici par la synchro.</p></div>
   <div class="box" style="margin-top:20px;opacity:.85"><div class="hd"><h2>🗺️ Carte des chauffeurs en direct</h2><span class="sp"></span><span class="tag n">Prochainement</span></div><p class="note" style="margin:0">Tous vos camions sur une carte, en direct. Arrive avec la synchro, et avec une information claire des salariés (règles CNIL sur la géolocalisation).</p></div>`}
 /* Obligations du patron */
@@ -1848,6 +1848,119 @@ function pmCard(){const P=pmData();const me=ME();const x=P.L.find(y=>y.n===me);i
 {const _rct=rCTop;rCTop=function(){_rct();$('c-top').insertAdjacentHTML('afterbegin',pmCard()+`<button class="p" data-fdr="${esc(ME())}" data-fdrme="1" style="width:100%;margin-bottom:12px">🗺️ Ma feuille de route du jour</button>`)}}
 document.addEventListener('change',e=>{if(e.target.dataset&&e.target.dataset.pmon!=null){G.pm={...(G.pm||{}),on:e.target.checked};gsave();rG()}});
 document.addEventListener('click',e=>{if(!e.target.closest('[data-pmexp]'))return;const P=pmData();dlFile('primes-du-mois.csv',['Chauffeur;Colis;Jours;Moyenne/jour;Prime colis;Prime premier coup;Prime qualité;Total',...P.L.map(x=>[x.n,x.l,x.jw,x.moy.toFixed(1),x.pc.toFixed(2),x.p1,x.pq,x.tot.toFixed(2)].join(';'))].join('\n'),'text/csv','Export des primes')});
+
+/* Nom de la société dans l'en-tête (mode réel) */
+if(!DEMO){const co=document.querySelector('header .co span');if(co)co.textContent=(G.soc&&G.soc.nom)||'Ma société'}
+const ouvrF=(d,n)=>{const x=new Date(d);let k=0;while(k<n){x.setDate(x.getDate()+1);const w=x.getDay();if(w!==0&&w!==6)k++}return x};
+const ouvrP=(d,n)=>{const x=new Date(d);let k=0;while(k<n){x.setDate(x.getDate()+1);if(x.getDay()!==0)k++}return x};
+const cp=(t,h)=>(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast('Copié 📋'),()=>dlg(h,'Copiez ce texte.',t,'Fermer',null));
+/* 1. Amendes : délai de 45 jours pour désigner le conducteur */
+function vPvD(){const L=(G.pv||[]).map((x,i)=>[x,i]).filter(([x])=>!x.ok);
+  return `<div class="box" style="margin-bottom:20px"><div class="hd"><h2>🚓 Amendes à traiter</h2><span class="sp"></span><span class="sub">45 jours pour désigner le conducteur</span></div>
+  <label class="g" style="display:grid;place-items:center;border-radius:12px;cursor:pointer;font-weight:600;min-height:48px;margin-bottom:8px">📷 Prendre l'avis de contravention en photo<input type="file" accept="image/*,application/pdf" capture="environment" data-pvph="1" style="position:absolute;opacity:0;width:1px;height:1px"></label>
+  ${G.pvPh?`<p class="note" style="margin:0 0 8px">Photo prête : ${esc(G.pvPh)}. Complétez la date, l'heure et le camion plus bas, puis « Trouver le conducteur ».</p>`:''}
+  ${L.map(([x,i])=>{const e=x.ech?new Date(x.ech+'T12:00'):null;const j=e?days(e):null;return `<div class="li"><span><strong>${esc(x.d)} ${esc(x.h)} · ${esc(x.im)}</strong><br><span class="sub">Conducteur : ${esc(x.who)}${x.ph?' · 📎 '+esc(x.ph):''}</span><br>${e?(j<0?`<span class="tag r">Délai dépassé</span>`:`<span class="tag ${j<=10?'r':'n'}">Encore ${j} jours (avant le ${fd(e)})</span>`):''}</span><span style="display:grid;gap:6px"><a class="g sm" style="display:grid;place-items:center;border-radius:12px;text-decoration:none" href="https://www.antai.gouv.fr/" target="_blank" rel="noopener">Désigner (ANTAI)</a><button class="p sm" data-pvok="${i}">C'est fait ✓</button></span></div>`}).join('')||'<p class="note">Aucune amende en attente 🎉</p>'}
+  <p class="note">Une société doit désigner le salarié qui conduisait dans les 45 jours après l'avis, sinon elle reçoit une amende pour non-désignation (jusqu'à 3 750 € pour une société).</p></div>`}
+/* 2. Accidents : guide chauffeur + rappels gérant */
+if(!G.acd)G.acd=[];
+function acdBox(){const A=G.acdD||{};return box('c-acd','🚨 Accident ou accrochage',`<p class="note" style="margin:4px 0 10px">Pas de panique : suivez les étapes, le gérant est prévenu tout de suite.</p>
+  <div class="opt">${[['sec','1. Je suis en sécurité, gilet et triangle en place'],['sec2','2. S\'il y a un blessé : j\'appelle le 15 ou le 112']].map(([k,l])=>`<label><input type="checkbox" data-acdk="${k}" ${A[k]?'checked':''}> ${l}</label>`).join('')}</div>
+  <p style="margin:8px 0 4px"><b>3. Photos</b> (les deux véhicules, plaques, dégâts, lieu)</p><div class="row">${['Mon camion','L\'autre véhicule','Plaques','Lieu'].map(x=>`<label class="g sm" style="display:grid;place-items:center;border-radius:12px;cursor:pointer;font-weight:600;min-height:44px">${x}<input type="file" accept="image/*" capture="environment" data-acdph style="position:absolute;opacity:0;width:1px;height:1px"></label>`).join('')}</div>
+  <div class="opt" style="margin-top:8px"><label><input type="checkbox" data-acdk="constat" ${A.constat?'checked':''}> 4. Constat amiable rempli et signé (photo des 2 pages)</label><label><input type="checkbox" data-acdk="blesse" ${A.blesse?'checked':''}> Je suis blessé(e), même légèrement</label></div>
+  <div class="row" style="margin-top:8px"><label class="f">5. Témoin (nom, téléphone)<input id="acd-t" value="${esc(A.t||'')}"></label><label class="f">Ce qui s'est passé<input id="acd-n" value="${esc(A.n||'')}" placeholder="ex. recul sur parking, rétroviseur"></label></div>
+  <button class="p" data-acdsend="1" style="width:100%;margin-top:10px">Envoyer au gérant</button>`)}
+function vAcd(){const L=G.acd.slice().reverse();if(!L.length)return '';return `<div class="box" style="margin-bottom:20px"><div class="hd"><h2>🚨 Accidents</h2></div>${L.map(a=>{const i=G.acd.indexOf(a);return `<div class="li"><span><strong>${esc(a.d)} · ${esc(a.at)}</strong>${a.im?' · '+esc(a.im):''}<br><span class="sub">${esc(a.n||'')}${a.t?' · témoin : '+esc(a.t):''} · ${a.ph} photo${a.ph>1?'s':''}${a.constat?' · constat ✓':' · pas de constat'}</span>
+  ${a.blesse?`<br>${a.at_ok?'<span class="tag">Accident du travail déclaré</span>':`<span class="tag r">Blessé : déclarer l'accident du travail avant le ${esc(a.dl48)}</span>`}`:''}<br>${a.as_ok?'<span class="tag">Assurance prévenue</span>':`<span class="tag n">Prévenir l'assurance avant le ${esc(a.dl5)}</span>`}</span>
+  <span style="display:grid;gap:6px">${a.blesse&&!a.at_ok?`<a class="g sm" style="display:grid;place-items:center;border-radius:12px;text-decoration:none" href="https://www.net-entreprises.fr/" target="_blank" rel="noopener">Déclarer (net-entreprises)</a><button class="p sm" data-acdat="${i}">AT déclaré ✓</button>`:''}${a.as_ok?'':`<button class="g sm" data-acdas="${i}">Assurance prévenue ✓</button>`}</span></div>`}).join('')}
+  <p class="note">Accident du travail : à déclarer à la CPAM dans les 48 heures (dimanches et jours fériés non compris), et remettre la feuille d'accident au salarié. Sinistre du camion : à déclarer à l'assurance dans les 5 jours ouvrés en général (voir votre contrat).</p></div>`}
+/* 3. Impayés : relances */
+function relText(f){const t=facTot(f);const s=SOC();const n=(f.rel||[]).length;const j=-days(new Date(f.ech+'T12:00'));
+  const lvl=n===0?'Relance':n===1?'Deuxième relance':'Mise en demeure de payer';
+  return `Objet : ${lvl} · facture ${f.n} du ${fdS(f.d)}
+
+Bonjour,
+
+${n<2?`Sauf erreur de notre part, la facture ${f.n} d'un montant de ${eur(t.ttc,2)} TTC, arrivée à échéance le ${fdS(f.ech)}, reste impayée à ce jour (${j} jours de retard).
+
+Pourriez-vous procéder au règlement dans les meilleurs délais${s.iban?` par virement sur notre compte ${s.iban}`:''} ? Si le paiement a été fait entre-temps, merci de ne pas tenir compte de ce message.`:`Malgré nos relances, la facture ${f.n} d'un montant de ${eur(t.ttc,2)} TTC, échue le ${fdS(f.ech)}, n'est toujours pas réglée.
+
+Nous vous mettons en demeure de la payer sous 8 jours. À défaut, nous engagerons une procédure de recouvrement. Conformément à nos conditions, des pénalités de retard et l'indemnité forfaitaire de 40 € pour frais de recouvrement sont dues.`}
+
+Cordialement,
+${s.rep||''}
+${s.nom||''}`}
+/* 4. Litiges colis */
+if(!G.lit)G.lit=DEMO?[{c:'Colis 8812…',a:'4 allée des Tilleuls, La Ravoire',d:'20/12',m:'Client dit ne pas avoir reçu le colis',v:45,s:'open'}]:[];
+const podFor=a=>{const k=String(a||'').toLowerCase().split(',')[0].trim();return k?G.pod.filter(p=>p.a.toLowerCase().includes(k)):[]};
+function litText(l){const P=podFor(l.a);const s=SOC();return `Objet : contestation · ${l.c||'colis'} · ${l.a}
+
+Bonjour,
+
+Vous nous signalez : « ${l.m} » (${eur(l.v)}).
+${P.length?P.map(p=>`Le colis a été livré par ${p.d} le ${p.at}, à la position GPS ${p.gps}. La photo de dépôt est jointe.`).join('\n'):'Le scan « livré » du PDA est horodaté ; nous joignons nos éléments.'}
+
+Nous vous demandons donc d'annuler cette pénalité.
+
+Cordialement,
+${s.nom||''}`}
+function vLit(){return `<div class="box" style="margin-top:20px"><div class="hd"><h2>📦 Litiges colis</h2><span class="sp"></span><span class="sub">${G.lit.filter(l=>l.s==='open').length} en cours</span></div>
+  ${G.lit.map((l,i)=>{const P=podFor(l.a);return `<div class="li"><span><strong>${esc(l.c||'Colis')} · ${esc(l.a)}</strong><br><span class="sub">${esc(l.d)} · ${esc(l.m)} · ${eur(l.v)}</span><br>${P.length?`<span class="tag">📸 ${P.length} preuve${P.length>1?'s':''} trouvée${P.length>1?'s':''} (photo, heure, GPS)</span>`:'<span class="tag n">Pas de photo trouvée</span>'} ${l.s==='won'?'<span class="tag">Gagné</span>':l.s==='lost'?'<span class="tag r">Perdu</span>':''}</span><span style="display:grid;gap:6px"><button class="p sm" data-litcp="${i}">Réponse prête</button>${l.s==='open'?`<button class="g sm" data-lits="${i}|won">Gagné ✓</button><button class="g sm" data-lits="${i}|lost">Perdu</button>`:''}</span></div>`}).join('')||'<p class="note">Aucun litige.</p>'}
+  <details class="socb" ${G.litA?'open':''}><summary>＋ Nouveau litige</summary><div class="row" style="margin-top:8px"><label class="f">N° du colis<input id="lt-c"></label><label class="f">Adresse<input id="lt-a" value="${esc(G.litA||'')}"></label><label class="f">Motif<input id="lt-m" placeholder="ex. colis non reçu"></label><label class="f">Montant (€)<input id="lt-v" type="number"></label></div><button class="p" data-litadd="1" style="width:100%;margin-top:10px">Ouvrir le dossier</button></details>
+  <p class="note">L'appli cherche toute seule la photo de dépôt, l'heure et la position GPS à cette adresse, et prépare la réponse au donneur d'ordre.</p></div>`}
+/* 5. Recrutement */
+if(!G.rec)G.rec={ann:{poste:'Chauffeur livreur (permis B)',lieu:'',ct:'CDI',h:'35 h, du lundi au samedi selon planning',sal:''},cand:DEMO?[{n:'Yanis',tel:'',src:'Indeed',st:1},{n:'Laura',tel:'',src:'France Travail',st:2}]:[]};
+const REC_ST=['📥 Reçu','📞 Appelé','🚚 Essai','✅ Embauché','✕ Pas retenu'];
+function annText(){const a=G.rec.ann,s=SOC();return `${a.poste} · ${a.ct} · ${a.lieu||'…'}
+
+${s.nom||'Notre société'}, sous-traitant de livraison de colis, recrute.
+
+Vos missions : charger votre camion au dépôt, livrer les colis de votre tournée (particuliers et professionnels), scanner et faire signer, rapporter les retours.
+
+Profil : permis B (idéalement depuis plus de 2 ans), ponctuel, sérieux, à l'aise avec un smartphone. Débutants bienvenus : formation à la prise de poste.
+
+Contrat : ${a.ct} · ${a.h}${a.sal?' · salaire '+a.sal:''}. Camion, carte carburant et téléphone fournis.
+
+Envoyez votre candidature : appel ou SMS.`}
+function vRec(){const R=G.rec;return `<div class="box"><div class="hd"><h2>🧲 Recrutement</h2><span class="sp"></span><span class="sub">${R.cand.filter(c=>c.st<3).length} candidat${R.cand.filter(c=>c.st<3).length>1?'s':''} en cours</span></div>
+  <h3 style="margin:4px 0">1. Annonce prête à publier</h3><div class="row">${[['poste','Poste'],['lieu','Ville du dépôt'],['ct','Contrat'],['h','Horaires'],['sal','Salaire (brut)']].map(([k,l])=>`<label class="f">${l}<input data-recf="${k}" value="${esc(R.ann[k]||'')}"></label>`).join('')}</div>
+  <div class="row" style="margin-top:8px"><button class="p sm" data-reccp="1">📋 Copier l'annonce</button><a class="g sm" style="display:grid;place-items:center;border-radius:12px;text-decoration:none" href="https://www.francetravail.fr/" target="_blank" rel="noopener">France Travail</a><a class="g sm" style="display:grid;place-items:center;border-radius:12px;text-decoration:none" href="https://employeur.indeed.com/" target="_blank" rel="noopener">Indeed</a></div>
+  <h3 style="margin:14px 0 4px">2. Candidats</h3>${R.cand.map((c,i)=>`<div class="li"><span><strong>${esc(c.n)}</strong>${c.tel?` · <a href="tel:${esc(c.tel)}">${esc(c.tel)}</a>`:''}<br><span class="sub">via ${esc(c.src||'—')}</span></span><span style="display:grid;gap:6px;justify-items:end"><select data-recst="${i}" style="width:auto;min-height:36px">${REC_ST.map((l,k)=>`<option value="${k}" ${c.st===k?'selected':''}>${l}</option>`).join('')}</select>${c.st===2?`<button class="p sm" data-rechire="${i}">Embaucher →</button>`:''}</span></div>`).join('')||'<p class="note">Aucun candidat pour le moment.</p>'}
+  <div class="row" style="margin-top:8px"><label class="f">Prénom<input id="rc-n"></label><label class="f">Téléphone<input id="rc-t" type="tel"></label><label class="f">Source<select id="rc-s"><option>Indeed</option><option>France Travail</option><option>Leboncoin</option><option>Bouche à oreille</option><option>Autre</option></select></label></div><button class="g" data-recadd="1" style="width:100%;margin-top:8px">＋ Ajouter le candidat</button>
+  <p class="note">« Embaucher » ouvre la fiche d'embauche déjà remplie : ensuite contrat, DPAE et mutuelle s'enchaînent dans 👥 Salariés.</p></div>`}
+/* Brancher */
+Object.assign(TILE,{rec:['🧲','Recrutement']});GT.splice(GT.findIndex(x=>x[0]==='rh')+1,0,['rec','Recrutement']);GV.rec=vRec;
+{const _v=GV.veh;GV.veh=()=>{(G.pv||[]).forEach(x=>{if(!x.ech){x.ech=isoL(new Date(TODAY.getTime()+45*864e5));if(G.pvPh){x.ph=G.pvPh;G.pvPh=null}}});return vAcd()+vPvD()+_v()}}
+{const _f=GV.fact;GV.fact=()=>_f()+vLit()}
+{const _gt5=gTodo;gTodo=function(){const t=_gt5();try{
+  const pv=(G.pv||[]).filter(x=>!x.ok&&x.ech&&days(new Date(x.ech+'T12:00'))<=15);if(pv.length)t.unshift(['veh',`${pv.length} amende${pv.length>1?'s':''} : conducteur à désigner bientôt`,'🚓',pv.length]);
+  G.acd.forEach(a=>{if(a.blesse&&!a.at_ok)t.unshift(['veh',`Accident de ${a.d} : déclarer l'accident du travail avant le ${a.dl48}`,'🚨',1]);else if(!a.as_ok)t.push(['veh',`Accident de ${a.d} : prévenir l'assurance`,'🚨',1])});
+  const lt=G.lit.filter(l=>l.s==='open').length;if(lt)t.push(['fact',`${lt} litige${lt>1?'s':''} colis en cours`,'📦',lt]);
+  const rc=G.rec.cand.filter(c=>c.st===0).length;if(rc)t.push(['rec',`${rc} candidat${rc>1?'s':''} à appeler`,'🧲',rc]);
+}catch(_){}return t}}
+{const _r5=rCExtra;rCExtra=function(){_r5();$('c-extra').insertAdjacentHTML('beforeend',acdBox())}}
+{const _vf=vFac;vFac=function(){return _vf().replace(/<button class="g sm" data-facpdf="(\d+)">PDF<\/button>/g,(m,i)=>{const f=G.fac[+i];const late=f&&f.st!=='paid'&&days(new Date(f.ech+'T12:00'))<0;return m+(late?`<button class="p sm" data-facrel="${i}">✉️ Relancer${(f.rel||[]).length?' ('+(f.rel.length+1)+')':''}</button>`:'')})};GV.fac=vFac}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-pvok],[data-acdsend],[data-acdat],[data-acdas],[data-facrel],[data-litcp],[data-lits],[data-litadd],[data-reccp],[data-recadd],[data-rechire],[data-litfrom]');if(!b)return;const ds=b.dataset;
+  if(ds.pvok!=null){G.pv[+ds.pvok].ok=1;gsave();rG();toast('Désignation faite ✅');return}
+  if(ds.acdsend){const A=G.acdD||{};const me=ME();const ph=[...document.querySelectorAll('[data-acdph]')].filter(x=>x.files&&x.files.length).length;const di=(TODAY.getDay()+6)%7;const iT=G.plan.findIndex(r=>r[di]===me);const vi=G.veh.findIndex(v=>String(v.tour)===String(iT));const lc=(G.checks||[]).filter(c=>c.d===me).slice(-1)[0];const v=G.veh[vi>=0?vi:lc?lc.v:-1];
+    G.acd.push({d:me,at:now(),im:v?v.im:'',ph,constat:!!A.constat,blesse:!!A.blesse,t:$('acd-t').value.trim(),n:$('acd-n').value.trim(),dl48:fd(ouvrP(new Date(),2)),dl5:fd(ouvrF(new Date(),5))});
+    (G.msgs[me]=G.msgs[me]||[]).push({f:'c',t:`🚨 Accident signalé${A.blesse?' (je suis blessé·e)':''} : ${$('acd-n').value.trim()||'voir le dossier'}`,at:now()});G.acdD={};gsave();rG();toast('Le gérant est prévenu 🚨');return}
+  if(ds.acdat!=null){G.acd[+ds.acdat].at_ok=1;gsave();rG();return}
+  if(ds.acdas!=null){G.acd[+ds.acdas].as_ok=1;gsave();rG();return}
+  if(ds.facrel!=null){const f=G.fac[+ds.facrel];const t=relText(f);const em=f.c&&f.c.em;dlg(`Relance · ${f.n}`,em?`Prête à envoyer à ${em}.`:'Copiez-la dans votre mail.',t,'J\'ai envoyé la relance',()=>{(f.rel=f.rel||[]).push(isoL(TODAY));gsave();rG()});return}
+  if(ds.litcp!=null){cp(litText(G.lit[+ds.litcp]),'Réponse au donneur d\'ordre');return}
+  if(ds.lits){const [i,v]=ds.lits.split('|');G.lit[+i].s=v;gsave();rG();return}
+  if(ds.litadd){const a=$('lt-a').value.trim();if(!a){toast('Indiquez l\'adresse.');return}G.lit.push({c:$('lt-c').value.trim(),a,d:fdS(isoL(TODAY)).slice(0,5),m:$('lt-m').value.trim()||'Réclamation',v:+$('lt-v').value||0,s:'open'});G.litA='';gsave();rG();toast('Dossier ouvert 📦');return}
+  if(ds.litfrom){G.litA=ds.litfrom;G.gtab='fact';gsave();rG();setTimeout(()=>{const x=$('lt-c');x&&(x.scrollIntoView({block:'center'}),x.focus())},50);return}
+  if(ds.reccp){cp(annText(),'Annonce');return}
+  if(ds.recadd){const n=$('rc-n').value.trim();if(!n){toast('Indiquez le prénom.');return}G.rec.cand.push({n,tel:$('rc-t').value.trim(),src:$('rc-s').value,st:0});gsave();rG();return}
+  if(ds.rechire!=null){const c=G.rec.cand[+ds.rechire];c.st=3;const a=G.rec.ann;G.rhNew={t:/cdd/i.test(a.ct)?'CDD':'CDI',civ:'Monsieur',poste:'chauffeur livreur',h:'35',h0:'07:30',n:c.n,tel:c.tel};G.gtab='rh';gsave();rG();window.scrollTo(0,0);toast(`Fiche d'embauche de ${c.n} prête : ajoutez le 1er jour.`);return}
+});
+document.addEventListener('change',e=>{const t=e.target,d=t.dataset||{};
+  if(d.pvph&&t.files&&t.files[0]){G.pvPh=t.files[0].name;gsave();rG();setTimeout(()=>{const x=$('pv-d');x&&x.scrollIntoView({block:'center'})},50);return}
+  if(d.acdk){G.acdD={...(G.acdD||{}),[d.acdk]:t.checked,t:($('acd-t')||{}).value,n:($('acd-n')||{}).value};gsave();return}
+  if(d.recf){G.rec.ann[d.recf]=t.value;gsave();return}
+  if(d.recst!=null){G.rec.cand[+d.recst].st=+t.value;gsave();setTimeout(rG,0);return}
+});
 try{rG()}catch(_){}
 }
 </script>
