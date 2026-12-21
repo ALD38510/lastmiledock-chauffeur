@@ -1203,7 +1203,7 @@ function vRH(){const act=G.emp.filter(e=>!e.out),out=G.emp.filter(e=>e.out);cons
   <p class="note">Le registre unique du personnel est obligatoire : l'appli le tient à jour à chaque embauche et chaque sortie. Données personnelles réservées au gérant.</p></div>`}
 function rhClick(b,ds){if(jurClick(b,ds))return 1;if(chClick(b,ds))return 1;if(ds.vadd){const g=id=>(document.getElementById(id)||{}).value||'';const n=g('va-n').trim(),im=g('va-im').trim().toUpperCase();if(!n&&!im){toast('Indiquez au moins le modèle ou l\'immatriculation.');return 1}const km=+g('va-km').replace(/\s/g,'')||0;const d=x=>x?new Date(x+'T12:00'):new Date(TODAY.getFullYear()+1,TODAY.getMonth(),TODAY.getDate());G.veh.push({n:n||'Véhicule',im:im||'—',km,ct:d(g('va-ct')),as:d(g('va-as')),ent:+g('va-ent').replace(/\s/g,'')||Math.ceil((km+1)/20000)*20000});gsave();rG();toast('Véhicule ajouté 🚚');return 1}
 if(ds.mode){localStorage.setItem('lmd-mode',ds.mode);history.replaceState(null,'',location.pathname+(SITE&&!/github\.io$/.test(location.hostname)?'?site':'')+'#gerant');location.reload();return 1}
-if(ds.reset){dlg('Tout effacer et repartir à zéro ?','Toutes les données de cet appareil (salariés, tournées, véhicules, documents) seront supprimées. Cette action est définitive.','Pour annuler, touchez « Fermer ».','Tout effacer',()=>{localStorage.removeItem(K1);localStorage.removeItem(KG);location.reload()});return 1}
+if(ds.reset){dlg('Tout effacer et repartir à zéro ?','Toutes les données de cet appareil (salariés, tournées, véhicules, documents) seront supprimées. Cette action est définitive.','Pour annuler, touchez « Fermer ».','Tout effacer',()=>setTimeout(()=>{localStorage.removeItem(K1);localStorage.removeItem(KG);location.reload()},0));return 1}
 if(mutClick(b,ds))return 1;if(ds.incp){const a=inAddr();(navigator.clipboard?navigator.clipboard.writeText(a):Promise.reject()).then(()=>toast('Adresse copiée 📋'),()=>dlg('Votre adresse de dépôt','Copiez-la dans la règle de transfert de votre messagerie.',a,'Fermer',null));return 1}
   if(ds.rhf){G.rhf=ds.rhf;G.rho=null;gsave();rG();return 1}
   if(ds.rhnew!=null){G.rhNew=ds.rhnew==='1'?{t:'CDI',civ:'Monsieur',poste:'chauffeur livreur',h:'35',h0:'07:30'}:null;gsave();rG();if(G.rhNew)setTimeout(()=>{const x=document.querySelector('[data-rhn="n"]');x&&x.focus()},0);return 1}
@@ -1356,10 +1356,10 @@ function plSheet(key){const [i,j]=key.split('-').map(Number);if(!G.plan[i])G.pla
    <div class="popts">${DRV.map(d=>`<button data-pv2="${d}" class="${d===cur?'on':''}">${esc(d)}${busy[d]?`<small>déjà sur ${esc(busy[d])}</small>`:'<small>libre</small>'}</button>`).join('')}
    <button data-pv2="Absent" class="${cur==='Absent'?'on':''} pab">Absent<small>à remplacer</small></button><button data-pv2="—" class="${cur==='—'?'on':''}">Pas de tournée<small>repos</small></button></div>
    <button class="g" style="width:100%;margin-top:12px;min-height:48px" onclick="this.closest('#plsheet').hidden=true">Fermer</button></div>`;sh.hidden=false}
-function rG(){syncDRV();rCPlan();const home=G.gtab==='home';
+function rG(){syncDRV();try{rCPlan()}catch(e){console.error('LMD rCPlan',e)}if(!TILE[G.gtab]&&G.gtab!=='home')G.gtab='home';const home=G.gtab==='home';
   $('gtab').innerHTML=home?'':`<button class="chip" data-gt="home">← Accueil</button><span class="gt-t">${TILE[G.gtab][0]} ${TILE[G.gtab][1]}</span>`;
   document.querySelector('#gerant .lead').style.display=G.gtab==='marge'?'':'none';document.querySelector('#gerant .ex').style.display=G.gtab==='marge'?'':'none';
-  $('gv-marge').hidden=G.gtab!=='marge';$('gv-marge').style.display=G.gtab==='marge'?'':'none';$('gx').innerHTML=home?vHome():G.gtab==='marge'?'':GV[G.gtab]();syncMini()}
+  $('gv-marge').hidden=G.gtab!=='marge';$('gv-marge').style.display=G.gtab==='marge'?'':'none';let gx='';try{gx=home?vHome():G.gtab==='marge'?'':GV[G.gtab]()}catch(e){console.error('LMD view',G.gtab,e);gx=`<div class="box"><p class="note">Cet écran n'a pas pu s'afficher. Vos données sont gardées.</p><button class="p" data-gt="home">← Revenir à l'accueil</button></div>`}$('gx').innerHTML=gx;syncMini()}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-onb],[data-punch],[data-cgask],[data-cg],[data-pv],[data-exp],[data-inv],[data-camrent],[data-payread],[data-nadd],[data-nedit],[data-nsave],[data-ncancel],[data-rp],[data-mto],[data-send],#ck-send,#fr-add,[data-cam],[data-gt],[data-pl],[data-pls],[data-pday],[data-vkm],[data-vdel],[data-vent],#g-tick,#g-claim,[data-ics],[data-plsms],[data-cread],[data-csign],[data-csee],[data-sgread],[data-sgnew],[data-remind],[data-ctt],#ct-send,[data-aide],[data-rhf],[data-rhnew],[data-rhnt],[data-rhsave],[data-rho],[data-rhd],[data-rhct],[data-rhout],[data-dpaecp],[data-rhreg],[data-rhm],[data-mutadh],[data-mutdisp],[data-incp],[data-vadd],[data-mode],[data-reset],[data-chradd],[data-chrdel],[data-jq],[data-jqs],[data-jclr],[data-jopen],[data-jclose]');if(!b)return;const ds=b.dataset;if(rhClick(b,ds))return;
   if(ds.onb){const me=G.me||DRV[0]||'Moi';G.onb[me]=[...new Set([...(G.onb[me]||[]),ds.onb])];gsave();rG();if(ds.onb.startsWith('video'))dlg('Tuto vidéo','Prototype : la vidéo de 1 minute se lance ici.',RULES.find(r=>r[0]===ds.onb)[1],'J\'ai compris',null);return}
   if(ds.punch){const me=G.me||DRV[0]||'Moi';const t=new Date().toTimeString().slice(0,5);const H=G.hours[me]=G.hours[me]||[];const r=H.find(x=>x[0]===todayD());if(ds.punch==='in'&&!r)H.push([todayD(),t,null]);if(ds.punch==='out'&&r)r[2]=t;gsave();rG();return}
@@ -1495,7 +1495,7 @@ function start(d){
   if(saved&&saved.tours){const f=saved.f||{};delete saved.f;S={...S,...saved};FIELDS.forEach(i=>{if(f[i]!=null)$(i).value=f[i]})}
   $('o-cr').checked=S.crOn;$('o-end').value=S.end||'depot';$('o-start').value=S.start||'depot';$('o-j1').checked=S.j1!==false;$('o-sh').checked=S.showPda;
   const h=(location.hash||'').slice(1);if(h==='chauffeur'||h==='gerant'){S.who=h;S.tab=h}else if(h==='accueil'){S.who=null}
-  modeUI();who();tab();rTours();rPens();rRoute();rMarket();rScan();rG();rInv();
+  [modeUI,who,tab,rTours,rPens,rRoute,rMarket,rScan,rG,rInv].forEach(f=>{try{f()}catch(e){console.error('LMD',f.name,e)}});
 }
 FIELDS.forEach(i=>$(i).addEventListener('input',save));
 window.claude?.hot?.snapshot(()=>snap());
@@ -1991,6 +1991,15 @@ vHome=function(){const all=gTodo();const T=all.slice().sort((a,b)=>{const ia=URG
   ${rest.length&&!role?`<div class="hgrp">➕ Autres</div><div class="tiles sm">${rest.map(tile).join('')}</div>`:''}
   ${role?'':`<div class="hgrp">🔗 Raccourcis</div><div class="tiles sm"><button class="tile" data-off="1"><span class="em">💶</span>Nos offres</button><a class="tile" href="https://www.andcotransport.com/" target="_blank" rel="noopener" style="text-decoration:none;color:inherit"><span class="em">🚛</span>Missions AndCo<small style="display:block;font-size:10px;opacity:.7;font-weight:500">Connexion directe prochainement</small></a></div>`}
   ${DEMO?'':'<p style="text-align:center;margin-top:18px"><button class="g sm" data-reset="1">⚙️ Tout effacer et repartir à zéro</button></p>'}`}
+/* Retour à l'accueil toujours en haut, sortie de la démo partout, contrôle des saisies */
+{const g=$('gerant'),t=$('gtab');if(g&&t)g.prepend(t)}
+if(DEMO&&SITE){const hd=document.querySelector('header');const bar=document.createElement('div');bar.id='demobar';bar.style.cssText='position:sticky;top:0;z-index:25;background:#ffe08a;color:#3a2a00;display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap;padding:8px 12px;font:600 14px Inter,sans-serif';
+  bar.innerHTML='👀 Mode démo (données d\'exemple)<button class="p sm" data-mode="real">Revenir à ma société</button><button class="g sm" data-demoreset="1">Remettre la démo à zéro</button>';if(hd)hd.insertAdjacentElement('afterend',bar);else document.body.prepend(bar)}
+document.addEventListener('click',e=>{if(!e.target.closest('[data-demoreset]'))return;dlg('Remettre la démo à zéro ?','Les changements faits dans la démo sont effacés. Votre société n\'est pas touchée.','','Remettre à zéro',()=>setTimeout(()=>{localStorage.removeItem('lmd-v1');localStorage.removeItem('lmd-patron-v1');location.reload()},0))});
+const ODD=t=>{const w=[];if(+t.c>400)w.push(`${t.c} colis/jour`);if(+t.p>8)w.push(`${t.p} € par colis`);if(t.p!==''&&+t.p<.3&&+t.c>0)w.push(`${t.p} € par colis`);if(+t.km>600)w.push(`${t.km} km/jour`);return w};
+{const _rt=rTours;rTours=function(...a){const r=_rt.apply(this,a);try{let w=$('tw');if(!w){w=document.createElement('div');w.id='tw';const T=$('tours');T&&T.before(w)}const bad=S.tours.map((t,i)=>[t,ODD(t)]).filter(x=>x[1].length);w.innerHTML=bad.length?`<div class="dpae" style="margin:0 0 10px;background:var(--coral);color:#1a0a06">⚠️ Chiffre inhabituel : ${bad.map(([t,x])=>`<b>${esc(t.n)}</b> (${x.join(', ')})`).join(' · ')}. Vérifiez la saisie : la marge totale est faussée.</div>`:''}catch(_){}return r}}
+document.addEventListener('change',e=>{const t=e.target;if(!t.dataset||!t.dataset.k||t.dataset.k==='n')return;const k=t.dataset.k,v=+String(t.value).replace(',','.');const lim={c:400,p:8,km:600}[k];if(v>lim)toast(`${t.value} ${k==='c'?'colis par jour':k==='p'?'€ par colis':'km par jour'} ? C'est inhabituel, vérifiez.`)});
+try{rTours()}catch(_){}
 try{rG()}catch(_){}
 }
 </script>
