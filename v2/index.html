@@ -613,5 +613,6 @@ if(location.hash==='#debug'){window.__lmdDebug={videoFrames,parseText,matchLabel
 document.addEventListener('focusin',e=>{const t=e.target;if(t.matches&&t.matches('input[inputmode="numeric"],input[inputmode="decimal"],input[type="number"]')){try{t.setSelectionRange(0,t.value.length)}catch(_){try{t.select()}catch(__){}}}});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='odo-v'){e.preventDefault();const b=document.getElementById('go5')||document.getElementById('fin');b&&b.click()}});
 </script>
+<script>if(window!==window.top){const a=document.getElementById('sw-app');if(a)a.style.display='none';document.querySelectorAll('a[href^="../app"]').forEach(x=>x.target='_top')}</script>
 </body>
 </html>
