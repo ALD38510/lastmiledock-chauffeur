@@ -1674,6 +1674,74 @@ const langSel=()=>`<label class="langsel" style="display:inline-flex;align-items
 function langBar(){const el=document.createElement('div');el.id='lang-bar';
   el.innerHTML=`<label>🌍 <select id="lang-s" aria-label="Langue" style="width:auto;min-height:30px;border:0;background:transparent;font-size:13px">${[['fr','Français'],['en','English'],['ar','العربية'],['pt','Português']].map(([k,l])=>`<option value="${k}" ${k===LANG?'selected':''}>${l}</option>`).join('')}</select></label>`;const mb=$('modebox');if(mb)mb.insertAdjacentElement('afterend',el);el.style.cssText='text-align:center;margin-top:10px';el.innerHTML=langSel()}
 langBar();if(LANG!=='fr'){document.documentElement.lang=LANG;if(LANG==='ar')document.body.dir='rtl';trNode(document.body);LMO.observe(document.body,{childList:true,subtree:true})}
+
+/* Salariés étrangers : vérification du titre auprès de la préfecture, 2 jours ouvrables avant l'embauche */
+const PREF_URL='https://entreprendre.service-public.gouv.fr/vosdroits/F2728';
+const ouvr=(d,n)=>{const x=new Date(d);let k=0;while(k<n){x.setDate(x.getDate()-1);const w=x.getDay();if(w!==0&&w!==6)k++}return x};
+const etrOf=e=>e.etr||{};
+function etrNeed(e){const t=etrOf(e);return t.nat==='hors'&&!t.ft&&!t.sent&&!e.out}
+function prefText(e){const t=etrOf(e),s={...SOC0,...(G.soc||{})};const L=ouvr(eDeb(e),2);
+  return `Objet : vérification de l'authenticité d'un titre de séjour avant embauche (article L5221-8 du Code du travail)
+
+Madame, Monsieur,
+
+Nous envisageons d'embaucher la personne ci-dessous et vous demandons de bien vouloir vérifier l'authenticité de son titre de séjour autorisant à travailler.
+
+Employeur : ${V(s.nom)} (${V(s.forme)}), SIREN ${V(s.siren)}
+Adresse : ${V(s.adr)}
+Contact : ${V(s.rep)}, ${V(s.qual)}
+
+Salarié(e) : ${V(e.civ)} ${V(e.n)} ${V(e.nom)}
+Né(e) le : ${V(t.nais?fdS(t.nais):"")} · Nationalité : ${V(t.pays)}
+Titre : ${V(t.type)} n° ${V(t.num)}, valable jusqu'au ${t.fin?fdS(t.fin):'…………'}
+Emploi : ${V(e.poste)} en ${V(e.t)}, à partir du ${fd(eDeb(e))}
+
+Copie recto verso du titre jointe.
+
+Demande envoyée au plus tard le ${fd(L)}, soit 2 jours ouvrables avant l'embauche.
+
+Cordialement,
+${V(s.rep)}`}
+function vEtr(){const A=(G.emp||[]).filter(e=>!e.out);
+  return `<div class="box" style="margin-top:20px"><div class="hd"><h2>🌍 Salariés étrangers</h2><span class="sp"></span><span class="sub">Titre de séjour à faire vérifier</span></div>
+  <p class="note" style="margin:0 0 8px">Pour un salarié hors Union européenne, la préfecture doit vérifier son titre <b>au moins 2 jours ouvrables avant l'embauche</b>. Pas besoin s'il est inscrit à France Travail. Sans réponse de la préfecture sous 2 jours ouvrables, vous êtes en règle.</p>
+  ${A.map((e,i)=>{const t=etrOf(e),ix=G.emp.indexOf(e);const L=ouvr(eDeb(e),2);const j=days(L);
+   return `<details class="socb" ${G.etrO===ix?'open':''}><summary><b>${esc(e.n)}</b> ${t.nat==='hors'?(t.ft?'<span class="tag">Inscrit France Travail : pas de demande</span>':t.sent?`<span class="tag">Demande envoyée le ${esc(t.sent)}</span>`:`<span class="tag r">Demande à envoyer avant le ${fd(L)}${j<0?' (en retard)':''}</span>`):t.nat?'<span class="tag">Pas de démarche</span>':'<span class="tag n">Nationalité ?</span>'}</summary>
+   <div class="row" style="margin-top:8px"><label class="f">Nationalité<select data-etr="${ix}|nat"><option value="">—</option>${[['fr','Française'],['ue','Union européenne, EEE, Suisse'],['hors','Hors Union européenne']].map(([k,l])=>`<option value="${k}" ${t.nat===k?'selected':''}>${l}</option>`).join('')}</select></label>
+   ${t.nat==='hors'?`<label class="f">Pays<input data-etr="${ix}|pays" value="${esc(t.pays||'')}"></label><label class="f">Date de naissance<input type="date" data-etr="${ix}|nais" value="${esc(t.nais||'')}"></label><label class="f">Type de titre<input data-etr="${ix}|type" value="${esc(t.type||'')}" placeholder="ex. carte de séjour salarié"></label><label class="f">N° du titre<input data-etr="${ix}|num" value="${esc(t.num||'')}"></label><label class="f">Valable jusqu'au<input type="date" data-etr="${ix}|fin" value="${esc(t.fin||'')}"></label>`:''}</div>
+   ${t.nat==='hors'?`<div class="opt"><label><input type="checkbox" data-etrck="${ix}|ft" ${t.ft?'checked':''}> Inscrit à France Travail (pas de demande à faire)</label></div>
+   ${t.ft?'':`<div class="row" style="margin-top:8px"><button class="p sm" data-etrcp="${ix}">📋 Copier la demande</button><a class="g sm" style="display:grid;place-items:center;border-radius:12px;text-decoration:none" href="${PREF_URL}" target="_blank" rel="noopener">Comment l'envoyer (service-public)</a><button class="g sm" data-etrsent="${ix}">${t.sent?'✅ Envoyée le '+esc(t.sent):'J\'ai envoyé la demande'}</button></div>
+   <p class="note">Envoyez-la à la préfecture du lieu d'embauche (par sa démarche en ligne ou par e-mail, selon le département), avec la copie du titre. Gardez la preuve d'envoi : elle se range dans ses documents.</p>`}`:''}</details>`}).join('')||'<p class="note">Ajoutez vos salariés pour faire cette vérification.</p>'}</div>`}
+/* Qui a quoi : matériel confié */
+const MAT_T=['Carte carburant','Badge télépéage','Badge Vigik','Clés du camion','Clés du dépôt','PDA','Téléphone','Autre'];
+if(!G.mat)G.mat=DEMO?[{t:'Carte carburant',id:'Carte n° …4417 (camion FX-218-KL)',code:'4821',qui:'Karim',at:'02/12'},{t:'Badge télépéage',id:'Badge A41 n° 2',qui:'Karim',at:'02/12'},{t:'Badge Vigik',id:'Vigik n° 3',qui:'Julie',at:'05/12'},{t:'Clés du camion',id:'Master 12 m³ GA-547-PT',qui:'Mehdi',at:'01/12'},{t:'Carte carburant',id:'Carte n° …9902',code:'1307',qui:'',at:'18/12'},{t:'PDA',id:'PDA n° 7',qui:'Sarah',at:'01/12'}]:[];
+const matIco=t=>({'Carte carburant':'⛽','Badge télépéage':'🛣️','Badge Vigik':'🔵','Clés du camion':'🔑','Clés du dépôt':'🗝️','PDA':'📟','Téléphone':'📱'}[t]||'📦');
+function vMat(){const by={};G.mat.forEach((m,i)=>{(by[m.qui||'']=by[m.qui||'']||[]).push([m,i])});const ks=[...DRV.filter(n=>by[n]),...Object.keys(by).filter(k=>k&&!DRV.includes(k)),''].filter(k=>by[k]);
+  return `<div class="box"><div class="hd"><h2>🎒 Qui a quoi</h2><span class="sp"></span><span class="sub">${G.mat.filter(m=>m.qui).length} objet${G.mat.filter(m=>m.qui).length>1?'s':''} confiés</span></div>
+  ${ks.map(k=>`<h3 style="margin:12px 0 4px">${k?esc(k):'📦 Au dépôt (libre)'}</h3>${by[k].map(([m,i])=>`<div class="li"><span><strong>${matIco(m.t)} ${esc(m.t)}</strong><br><span class="sub">${esc(m.id||'')}${m.code?` · code <b data-matcode="${i}" style="cursor:pointer">${G.matShow===i?esc(m.code):'•••• (toucher)'}</b>`:''} · depuis le ${esc(m.at)}</span></span><span style="display:grid;gap:6px"><select data-matqui="${i}" style="width:auto;min-height:36px"><option value="">Au dépôt</option>${DRV.map(n=>`<option ${n===m.qui?'selected':''}>${esc(n)}</option>`).join('')}</select><button class="g sm" data-matdel="${i}">Retirer</button></span></div>`).join('')}${k?`<button class="g sm" data-sgnew="${esc(k)}|materiel" style="margin:6px 0">✍️ Faire signer la fiche de remise à ${esc(k)}</button>`:''}`).join('')||'<p class="note">Rien pour le moment. Ajoutez vos cartes, badges et clés ci-dessous.</p>'}
+  <details class="socb" ${G.mat.length?'':'open'}><summary>＋ Ajouter un objet</summary><div class="row" style="margin-top:8px"><label class="f">Type<select id="mt-t">${MAT_T.map(t=>`<option>${t}</option>`).join('')}</select></label><label class="f">N° ou description<input id="mt-id" placeholder="ex. carte n° …4417, camion AB-123-CD"></label><label class="f">Code (carte carburant)<input id="mt-c" inputmode="numeric" autocomplete="off"></label><label class="f">Confié à<select id="mt-q"><option value="">Au dépôt</option>${DRV.map(n=>`<option>${esc(n)}</option>`).join('')}</select></label></div><button class="p" data-matadd="1" style="margin-top:10px;width:100%">Ajouter</button></details>
+  ${(G.matLog||[]).length?`<h3 style="margin:14px 0 4px">Historique</h3>${G.matLog.slice(-6).reverse().map(l=>`<div class="li"><span class="sub">${esc(l)}</span></div>`).join('')}`:''}
+  <p class="note">Les codes sont masqués et réservés au gérant et au chauffeur qui a la carte. En cas de perte ou de départ d'un salarié, vous savez tout de suite quoi récupérer.</p></div>`}
+const matLog=t=>{(G.matLog=G.matLog||[]).push(`${now()} · ${t}`);if(G.matLog.length>60)G.matLog.shift()};
+Object.assign(TILE,{mat:['🎒','Qui a quoi']});GT.splice(GT.findIndex(x=>x[0]==='veh')+1,0,['mat','Qui a quoi']);
+GV.mat=vMat;{const _rh=GV.rh;GV.rh=()=>_rh()+vEtr()}
+ROLES.chef[1].push('mat');
+{const _gt2=gTodo;gTodo=function(){const t=_gt2();try{const E=(G.emp||[]).filter(etrNeed);if(E.length){const e=E[0];t.unshift(['rh',E.length===1?`Titre de séjour de ${e.n} : demande à la préfecture avant le ${fd(ouvr(eDeb(e),2))}`:`${E.length} demandes de vérification de titre de séjour à envoyer`,'🌍',E.length])}
+  (G.emp||[]).filter(e=>e.out&&G.mat.some(m=>m.qui===e.n)).forEach(e=>t.push(['mat',`${e.n} est parti·e : matériel à récupérer`,'🎒',1]))}catch(_){}return t}}
+{const _rce2=rCExtra;rCExtra=function(){_rce2();const me=ME();const M=G.mat.map((m,i)=>[m,i]).filter(([m])=>m.qui===me);
+  $('c-extra').insertAdjacentHTML('beforeend',box('c-mat','🎒 Mon matériel',`${M.map(([m,i])=>`<div class="li"><span><strong>${matIco(m.t)} ${esc(m.t)}</strong><br><span class="sub">${esc(m.id||'')}${m.code?` · code <b data-matcode="${i}" style="cursor:pointer">${G.matShow===i?esc(m.code):'•••• (toucher)'}</b>`:''}</span></span></div>`).join('')||'<p class="note">Rien ne vous est confié pour le moment.</p>'}<p class="note">Ce que le gérant vous a confié. À rendre en cas de départ.</p>`))}}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-etrcp],[data-etrsent],[data-matadd],[data-matdel],[data-matcode]');if(!b)return;const ds=b.dataset;
+  if(ds.etrcp!=null){const em=G.emp[+ds.etrcp];G.etrO=+ds.etrcp;const t=prefText(em);(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast('Demande copiée 📋 Collez-la dans votre mail ou la démarche en ligne.'),()=>dlg('Demande à la préfecture','Copiez ce texte.',t,'Fermer',null));return}
+  if(ds.etrsent!=null){const em=G.emp[+ds.etrsent];em.etr={...etrOf(em),sent:fd(TODAY)};G.etrO=+ds.etrsent;gsave();rG();toast('Noté ✅ Rangez la preuve d\'envoi dans ses documents.');return}
+  if(ds.matadd){const t=$('mt-t').value,id=$('mt-id').value.trim(),code=$('mt-c').value.trim(),qui=$('mt-q').value;G.mat.push({t,id,code,qui,at:now().slice(0,5)});matLog(`${t}${id?' ('+id+')':''} → ${qui||'dépôt'}`);gsave();rG();toast('Ajouté 🎒');return}
+  if(ds.matdel!=null){const m=G.mat[+ds.matdel];dlg('Retirer cet objet ?',`${m.t} ${m.id||''}`,'Il disparaît de la liste (perdu, rendu au fournisseur…).','Retirer',()=>{G.mat.splice(+ds.matdel,1);matLog(`${m.t} retiré`);gsave();rG()});return}
+  if(ds.matcode!=null){const i=+ds.matcode;G.matShow=G.matShow===i?null:i;rG();return}
+});
+document.addEventListener('change',e=>{const t=e.target,d=t.dataset||{};
+  if(d.etr){const [i,k]=d.etr.split('|');const em=G.emp[+i];em.etr={...etrOf(em),[k]:t.value};G.etrO=+i;if(k==='fin'){G.pap[em.n]={...(G.pap[em.n]||{}),ts:t.value}}gsave();rG();return}
+  if(d.etrck){const [i,k]=d.etrck.split('|');const em=G.emp[+i];em.etr={...etrOf(em),[k]:t.checked?1:0};G.etrO=+i;gsave();rG();return}
+  if(d.matqui!=null){const m=G.mat[+d.matqui];const old=m.qui;m.qui=t.value;m.at=now().slice(0,5);matLog(`${m.t}${m.id?' ('+m.id+')':''} : ${old||'dépôt'} → ${m.qui||'dépôt'}`);gsave();rG();return}
+});
 try{rG()}catch(_){}
 }
 </script>
