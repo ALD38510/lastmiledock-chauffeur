@@ -639,6 +639,11 @@ document.addEventListener('change',async e=>{const t=e.target;if(t.id!=='lbl'||!
 
 render();
 if(!S.onboarded)onb(0);
+/* ---------- 22/12 : liste d'adresses envoyée par le gérant (lien #add=) ---------- */
+if(/^#add=/.test(location.hash)){try{const b=location.hash.slice(5).replace(/-/g,'+').replace(/_/g,'/');const L=JSON.parse(decodeURIComponent(escape(atob(b))));history.replaceState(null,'',location.pathname+location.search);
+  if(Array.isArray(L)&&L.length)setTimeout(()=>{dlgOpen(`<h2>📦 ${L.length} adresse${L.length>1?'s':''} de ton gérant</h2><p class="note">${esc(L[0].t||'')} Les ajouter à ta tournée du jour ?</p><div class="row" style="margin-top:10px"><button class="g" data-close>Non</button><button class="p" id="add-ok">Ajouter</button></div>`);
+    const ok=document.getElementById('add-ok');ok.onclick=async()=>{const d=S.day;let n=0;L.forEach(x=>{const k=norm(x.a||'');if(k&&!d.stops.some(s=>s.key===k)){d.stops.push({id:Date.now()+Math.random(),key:k,raw:x.a,label:'',lat:null,lon:null,score:0,colis:+x.c||1,name:x.n||'',phone:'',dl:'',status:null});n++}});d.order=null;dlgClose();toast(`${n} adresses ajoutées`);save();render();await geocodeMissing()}},400)}catch(_){}}
+
 if('serviceWorker' in navigator&&window.isSecureContext)navigator.serviceWorker.register('sw.js').catch(()=>{});
 function netBanner(){let b=$('offline');if(!navigator.onLine){if(!b){b=document.createElement('div');b.id='offline';b.style.cssText='background:#ffe1da;color:#8a2412;text-align:center;font-weight:600;font-size:14px;padding:6px';b.textContent='Hors réseau : la tournée continue. Les adresses et le recalcul reviendront avec la 4G.';document.querySelector('header').after(b)}}else if(b)b.remove()}
 addEventListener('online',()=>{netBanner();toast('Réseau revenu')});addEventListener('offline',netBanner);netBanner();

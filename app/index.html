@@ -2589,6 +2589,49 @@ document.addEventListener('change',e=>{const t=e.target,d=t.dataset||{};
   h=h.replace(/<button class="(?:p|g) sm" data-aide="([a-z]+)">[^<]*<\/button>/g,(m,k)=>ON.includes(k)?m:'<span class="tag n">Prochainement</span>');
   return h.replace('<p class="note">Prototype : aucune demande n\'est envoyée. Les partenaires restent à sélectionner.</p>','<p class="note">WiseStart, WiseStudio et Sixt sont nos partenaires. Les autres arrivent prochainement.</p>')};GV.part=vPart}
 
+/* ---------- mod16 : zones des tournées sur carte + import de bordereaux ---------- */
+if(!G.zones)G.zones=DEMO?{0:'73000, 73490',1:'73100',2:'38500',3:'73200',4:'73800'}:{};
+const ZCOL=['#00463c','#ff6f59','#3646a8','#d99a00','#8a3ffc','#0a8f6b','#c2185b','#5d4037'];
+const nrm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().replace(/[^A-Z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
+const zTok=i=>String((G.zones||{})[i]||'').split(/[,;]/).map(x=>x.trim()).filter(Boolean);
+function zFind(line){const n=' '+nrm(line)+' ';const cp=(String(line).match(/\b\d{5}\b/)||[])[0];let hit=-1;S.tours.forEach((_,i)=>{if(hit>=0)return;zTok(i).forEach(z=>{if(hit>=0)return;if(/^\d{5}$/.test(z)){if(cp===z)hit=i}else if(/^\d{2,4}$/.test(z)){if(cp&&cp.startsWith(z))hit=i}else if(n.includes(' '+nrm(z)+' '))hit=i})});return hit}
+function bParse(txt){const rows=String(txt).split(/\r?\n/).map(l=>l.trim()).filter(Boolean);if(!rows.length)return[];const sep=[';','\t',','].find(s=>rows[0].split(s).length>2);
+  const cells=l=>sep?l.split(sep).map(c=>c.replace(/^"|"$/g,'').trim()):[l];const H=cells(rows[0]).map(nrm);const col=re=>H.findIndex(h=>re.test(h));
+  const iA=col(/ADRESSE|RUE|VOIE/),iC=col(/^CP$|CODE POSTAL|POSTAL/),iV=col(/VILLE|COMMUNE|LOCALITE/),iN=col(/NOM|DESTINATAIRE|CLIENT/),iQ=col(/COLIS|NB|QUANTITE|QTE/);const hdr=iA>=0||iC>=0;
+  return (hdr?rows.slice(1):rows).map(l=>{const c=cells(l);if(hdr){const a=[c[iA],c[iC],c[iV]].filter(x=>x&&x.trim()).join(' ');return{a,n:iN>=0?c[iN]:'',c:iQ>=0?(parseInt(c[iQ])||1):1}}const a=c.filter(x=>!/^[A-Z0-9]{10,}$/i.test(x)).join(' ');return{a,n:'',c:1}}).filter(x=>/\b\d{5}\b/.test(x.a)&&x.a.length>8)}
+const v2Link=(L,t)=>'https://ald38510.github.io/lastmiledock-chauffeur/v2/#add='+btoa(unescape(encodeURIComponent(JSON.stringify(L.map((x,k)=>({a:x.a,n:x.n,c:x.c,...(k?{}:{t})})))))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+function vZones(){const B=G.bord2||null;const di=(TODAY.getDay()+6)%7;
+  return `<div class="box" style="margin-bottom:20px"><div class="hd"><h2>🗺️ Zones et bordereaux</h2><span class="sp"></span><button class="g sm" data-zmap="1">Voir la carte</button></div>
+  <p class="note" style="margin-top:0">Donnez à chaque tournée ses codes postaux ou ses communes. Ensuite, importez le bordereau du jour : chaque adresse part dans la bonne tournée.</p>
+  ${S.tours.map((t,i)=>`<label class="f" style="margin-top:8px"><span><i style="display:inline-block;width:12px;height:12px;border-radius:4px;background:${ZCOL[i%ZCOL.length]};vertical-align:-1px"></i> ${esc(t.n)}</span><input data-zone="${i}" value="${esc((G.zones||{})[i]||'')}" placeholder="ex. 73000, 73490 ou Bassens, La Ravoire"></label>`).join('')||'<p class="note">Ajoutez d\'abord vos tournées.</p>'}
+  <div id="zmap" style="height:300px;border-radius:14px;margin-top:12px;display:${G.zmapOn?'block':'none'};background:var(--bg)"></div>
+  <h3 style="margin:16px 0 6px">📥 Bordereau du jour</h3>
+  <div class="row"><label class="g" style="display:grid;place-items:center;border-radius:12px;cursor:pointer;font-weight:600;min-height:44px">📄 Fichier (CSV, Excel en CSV, TXT)<input type="file" accept=".csv,.txt,text/csv,text/plain" id="bd-f" style="position:absolute;opacity:0;width:1px;height:1px"></label><button class="g" data-bdpaste="1">📋 Coller une liste</button></div>
+  ${B?`<p class="note">${B.L.length} adresses lues · ${B.L.filter(x=>x.t<0).length} sans tournée</p>
+   ${[...S.tours.map((t,i)=>[i,t.n]),[-1,'À attribuer']].map(([i,n])=>{const L=B.L.filter(x=>x.t===i);if(!L.length)return '';const dr=i>=0?(G.plan[i]||[])[di]:'';return `<div class="li"><span><strong>${i>=0?`<i style="display:inline-block;width:10px;height:10px;border-radius:3px;background:${ZCOL[i%ZCOL.length]}"></i> `:'❓ '}${esc(n)}</strong> · ${L.length} adresse${L.length>1?'s':''}${dr&&dr!=='—'&&dr!=='Absent'?' · '+esc(dr):''}<br><span class="sub">${L.slice(0,3).map(x=>esc(x.a)).join(' · ')}${L.length>3?' …':''}</span>${i<0?`<br>${L.map(x=>{const k=B.L.indexOf(x);return `<select data-bdset="${k}" style="width:auto;min-height:34px;margin-top:4px"><option value="">${esc(x.a.slice(0,40))} → ?</option>${S.tours.map((t,j)=>`<option value="${j}">${esc(t.n)}</option>`).join('')}</select>`}).join(' ')}`:''}</span>${i>=0?`<span style="display:grid;gap:6px"><button class="p sm" data-bdsend="${i}">📤 Envoyer${dr&&dr!=='—'&&dr!=='Absent'?' à '+esc(dr):''}</button><button class="g sm" data-bdcp="${i}">📋 Copier</button></span>`:''}</div>`}).join('')}
+   <button class="g sm" data-bdclear="1" style="margin-top:6px">Effacer le bordereau</button>`:''}
+  <p class="note">« Envoyer » transmet au chauffeur un lien : en l'ouvrant, les adresses arrivent dans son appli de tournée, prêtes à être optimisées.</p></div>`}
+{const _p16=GV.plan;GV.plan=()=>_p16()+vZones()}
+let LF=null;function lfLoad(){if(window.L&&window.L.map)return Promise.resolve();if(LF)return LF;LF=new Promise((ok,ko)=>{const c=document.createElement('link');c.rel='stylesheet';c.href='https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';document.head.appendChild(c);const s=document.createElement('script');s.src='https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';s.onload=ok;s.onerror=ko;document.head.appendChild(s)});return LF}
+const ZGEO={};async function zGeo(z){if(ZGEO[z]!==undefined)return ZGEO[z];const u=/^\d{5}$/.test(z)?`https://geo.api.gouv.fr/communes?codePostal=${z}&fields=nom,contour&format=geojson&geometry=contour`:`https://geo.api.gouv.fr/communes?nom=${encodeURIComponent(z)}&fields=nom,contour&format=geojson&geometry=contour&boost=population&limit=1`;try{ZGEO[z]=await (await fetch(u)).json()}catch(_){ZGEO[z]=null}return ZGEO[z]}
+async function zDraw(){const el=$('zmap');if(!el)return;try{await lfLoad()}catch(_){el.innerHTML='<p class="note" style="padding:12px">Carte indisponible (pas de réseau).</p>';return}
+  if(el._m){el._m.remove()}const m=window.L.map(el,{zoomControl:true});el._m=m;window.L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:18,attribution:'© OpenStreetMap'}).addTo(m);const grp=window.L.featureGroup().addTo(m);
+  for(const [i,t] of S.tours.entries()){for(const z of zTok(i)){const g=await zGeo(z);if(g&&g.features&&g.features.length)window.L.geoJSON(g,{style:{color:ZCOL[i%ZCOL.length],weight:2,fillOpacity:.25}}).bindTooltip(`${t.n} · ${z}`).addTo(grp)}}
+  if(grp.getLayers().length)m.fitBounds(grp.getBounds(),{padding:[10,10]});else m.setView([45.57,5.92],10)}
+{const _rg16=rG;rG=function(){_rg16();if(G.gtab==='plan'&&G.zmapOn)setTimeout(zDraw,0)}}
+function bLoad(txt){const L=bParse(txt).map(x=>({...x,t:zFind(x.a)}));if(!L.length){toast('Aucune adresse avec code postal trouvée.');return}G.bord2={at:now(),L};gsave();rG();toast(`${L.length} adresses réparties ✓`)}
+document.addEventListener('change',async e=>{const t=e.target;if(!t.dataset&&!t.id)return;
+  if(t.dataset&&t.dataset.zone!=null){G.zones={...(G.zones||{}),[t.dataset.zone]:t.value};if(G.bord2)G.bord2.L.forEach(x=>{if(x.t<0||x.auto!==false)x.t=zFind(x.a)});gsave();rG();return}
+  if(t.id==='bd-f'&&t.files&&t.files[0]){bLoad(await t.files[0].text());return}
+  if(t.dataset&&t.dataset.bdset!=null&&t.value!==''){const x=G.bord2.L[+t.dataset.bdset];x.t=+t.value;x.auto=false;gsave();rG()}});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-zmap],[data-bdpaste],[data-bdsend],[data-bdcp],[data-bdclear]');if(!b)return;const ds=b.dataset;
+  if(ds.zmap){G.zmapOn=!G.zmapOn;gsave();rG();return}
+  if(ds.bdpaste){dlg('Coller le bordereau','Une adresse par ligne (avec code postal et ville), ou le contenu d\'un fichier Excel/CSV.','','Répartir',()=>{const v=$('dlg-t').value;setTimeout(()=>bLoad(v),0)});return}
+  if(ds.bdclear){G.bord2=null;gsave();rG();return}
+  const i=+(ds.bdsend??ds.bdcp);const L=(G.bord2||{L:[]}).L.filter(x=>x.t===i);if(!L.length)return;const di=(TODAY.getDay()+6)%7;const dr=(G.plan[i]||[])[di]||'';const t=`${S.tours[i].n} · ${fdS(isoL(TODAY))}`;
+  if(ds.bdcp!=null){cp(L.map(x=>x.a).join('\n'),'Adresses '+S.tours[i].n);return}
+  shareOut('Tournée '+S.tours[i].n,`📦 ${dr&&dr!=='—'?dr+', voici':'Voici'} ta tournée ${t} : ${L.length} adresses.\nOuvre ce lien, elles arrivent dans ton appli :\n${v2Link(L,t)}`,[])});
+
 try{rG()}catch(_){}
 }
 </script>
