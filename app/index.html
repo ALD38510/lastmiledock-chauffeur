@@ -2001,6 +2001,197 @@ const ODD=t=>{const w=[];if(+t.c>400)w.push(`${t.c} colis/jour`);if(+t.p>8)w.pus
 {const _rt=rTours;rTours=function(...a){const r=_rt.apply(this,a);try{let w=$('tw');if(!w){w=document.createElement('div');w.id='tw';const T=$('tours');T&&T.before(w)}const bad=S.tours.map((t,i)=>[t,ODD(t)]).filter(x=>x[1].length);w.innerHTML=bad.length?`<div class="dpae" style="margin:0 0 10px;background:var(--coral);color:#1a0a06">⚠️ Chiffre inhabituel : ${bad.map(([t,x])=>`<b>${esc(t.n)}</b> (${x.join(', ')})`).join(' · ')}. Vérifiez la saisie : la marge totale est faussée.</div>`:''}catch(_){}return r}}
 document.addEventListener('change',e=>{const t=e.target;if(!t.dataset||!t.dataset.k||t.dataset.k==='n')return;const k=t.dataset.k,v=+String(t.value).replace(',','.');const lim={c:400,p:8,km:600}[k];if(v>lim)toast(`${t.value} ${k==='c'?'colis par jour':k==='p'?'€ par colis':'km par jour'} ? C'est inhabituel, vérifiez.`)});
 try{rTours()}catch(_){}
+/* ---------- mod8 : un geste et c'est transmis (constat, panne, arrêt, tickets, comptable, contrôle routier) ---------- */
+const KP=DEMO?'d:':'r:';const BL={};
+const IDB=(()=>{let p=null;const db=()=>p||(p=new Promise((r,j)=>{try{const q=indexedDB.open('lmd-files',1);q.onupgradeneeded=()=>q.result.createObjectStore('f');q.onsuccess=()=>r(q.result);q.onerror=()=>j(q.error)}catch(e){j(e)}}));
+  return{put:(k,v)=>{BL[k]=v;return db().then(d=>new Promise(r=>{const t=d.transaction('f','readwrite');t.objectStore('f').put(v,k);t.oncomplete=r;t.onerror=r})).catch(()=>{})},
+   get:k=>BL[k]?Promise.resolve(BL[k]):db().then(d=>new Promise(r=>{const q=d.transaction('f').objectStore('f').get(k);q.onsuccess=()=>{if(q.result)BL[k]=q.result;r(q.result||null)};q.onerror=()=>r(null)})).catch(()=>null)}})();
+const phComp=(file,max=1600,q=.72)=>new Promise(res=>{if(!/^image\//.test(file.type||'')){res(file);return}const u=URL.createObjectURL(file);const im=new Image();im.onload=()=>{const k=Math.min(1,max/Math.max(im.width,im.height));const c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(b=>res(b||file),'image/jpeg',q)};im.onerror=()=>{URL.revokeObjectURL(u);res(file)};im.src=u});
+const PEND={};const fName=(k,l)=>(l||'photo').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/gi,'-').toLowerCase()+'-'+k.slice(-4)+(/pdf/.test((BL[k]||{}).type||'')?'.pdf':'.jpg');
+const toFiles=L=>(L||[]).filter(x=>BL[x.k]).map(x=>new File([BL[x.k]],fName(x.k,x.l),{type:BL[x.k].type||'image/jpeg'}));
+function dlBlobs(F){if(!SITE)return;F.forEach((f,i)=>setTimeout(()=>{const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;document.body.appendChild(a);a.click();a.remove()},i*350))}
+function shareOut(title,text,files,mail){files=files||[];const d={title,text};let fo=false;try{fo=files.length&&navigator.canShare&&navigator.canShare({files})}catch(_){}if(fo)d.files=files;
+  if(navigator.share&&(fo||!files.length)){navigator.share(d).then(()=>toast('Envoyé ✅')).catch(()=>{});return}
+  dlg(title,files.length?`Copiez ce texte dans votre mail ou WhatsApp. ${files.length} fichier${files.length>1?'s sont téléchargés':' est téléchargé'} pour les joindre.`:'Copiez ce texte dans votre mail ou WhatsApp.',text,mail?'Ouvrir mon mail':'Fermer',mail?()=>{location.href='mailto:'+mail+'?subject='+encodeURIComponent(title)+'&body='+encodeURIComponent(text)}:null);dlBlobs(files)}
+const phBtn=(g,l,ic)=>`<label class="g sm" style="display:grid;place-items:center;border-radius:12px;cursor:pointer;font-weight:600;min-height:44px;text-align:center">${ic||'📷'} ${l}<input type="file" accept="image/*" capture="environment" data-sph="${g}|${l}" ${g==='acd'?'data-acdph':''} style="position:absolute;opacity:0;width:1px;height:1px"></label>`;
+const phCount=g=>(PEND[g]||[]).length?`<p class="note" data-phn="${g}" style="margin:6px 0 0">✅ ${(PEND[g]||[]).length} photo${(PEND[g]||[]).length>1?'s':''} prête${(PEND[g]||[]).length>1?'s':''}</p>`:`<p class="note" data-phn="${g}" style="margin:6px 0 0"></p>`;
+const thumbs=L=>(L||[]).length?`<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">${L.map(x=>`<img data-idb="${x.k}" data-view="${x.k}" alt="${esc(x.l)}" title="${esc(x.l)}" style="width:64px;height:64px;object-fit:cover;border-radius:10px;border:1px solid var(--line);cursor:pointer;background:var(--bg)">`).join('')}</div>`:'';
+function myVeh(me){const di=(TODAY.getDay()+6)%7;const iT=G.plan.findIndex(r=>r[di]===me);const vi=G.veh.findIndex(v=>String(v.tour)===String(iT));const lc=(G.checks||[]).filter(c=>c.d===me).slice(-1)[0];const i=vi>=0?vi:lc?+lc.v:-1;return i>=0&&G.veh[i]?{i,v:G.veh[i]}:null}
+const mapL=p=>p?`https://maps.google.com/?q=${p[0]},${p[1]}`:'';
+function getPos(cb){if(!navigator.geolocation){toast('Position indisponible sur cet appareil.');return}toast('Recherche de la position…');navigator.geolocation.getCurrentPosition(p=>cb([+p.coords.latitude.toFixed(5),+p.coords.longitude.toFixed(5)]),()=>toast('Position refusée : écrivez le lieu.'),{enableHighAccuracy:true,timeout:12000})}
+function viewDoc(k,t){const b=BL[k];if(!b){toast('Document pas encore chargé, réessayez.');IDB.get(k);return}const u=URL.createObjectURL(b);if(/pdf/.test(b.type||'')){window.open(u,'_blank');return}
+  let o=$('lmd-view');if(!o){o=document.createElement('div');o.id='lmd-view';o.style.cssText='position:fixed;inset:0;z-index:99;background:#000;display:grid;grid-template-rows:auto 1fr;';document.body.appendChild(o);o.addEventListener('click',e=>{if(e.target.closest('[data-vx]'))o.remove()})}
+  o.innerHTML=`<div style="display:flex;gap:8px;align-items:center;padding:10px;color:#fff"><b style="flex:1">${esc(t||'')}</b><button class="p" data-vx="1">Fermer</button></div><img src="${u}" style="width:100%;height:100%;object-fit:contain;background:#000">`}
+/* --- Accident : constat --- */
+if(!G.pan)G.pan=[];if(!G.arr)G.arr=[];if(!G.bord)G.bord={};if(!G.assu)G.assu={};
+acdBox=function(){const A=G.acdD||{};return box('c-acd','🚨 Accident ou accrochage',`<p class="note" style="margin:4px 0 10px">Pas de panique : suivez les étapes. À la fin, un bouton envoie tout au gérant.</p>
+  <div class="opt">${[['sec','1. Je suis en sécurité, gilet et triangle en place'],['sec2','2. S\'il y a un blessé : j\'appelle le 15 ou le 112']].map(([k,l])=>`<label><input type="checkbox" data-acdk="${k}" ${A[k]?'checked':''}> ${l}</label>`).join('')}</div>
+  <p style="margin:10px 0 4px"><b>3. Le constat</b></p>
+  <div class="row">${phBtn('acd','Constat recto','📄')}${phBtn('acd','Constat verso','📄')}</div>
+  <details style="margin-top:6px"><summary style="cursor:pointer;font-weight:600">Pas de constat papier ? Faites un e-constat</summary><p class="note" style="margin:6px 0">Appli officielle et gratuite des assureurs, si : 2 véhicules au plus, aucun blessé, véhicules immatriculés et assurés en France. Rien n'exclut un camion de société, mais en cas de doute votre gérant vérifie avec l'assureur.</p><div class="row"><a class="g sm" style="display:grid;place-items:center;border-radius:12px;text-decoration:none" href="https://play.google.com/store/search?q=e-constat%20auto&c=apps" target="_blank" rel="noopener">Android</a><a class="g sm" style="display:grid;place-items:center;border-radius:12px;text-decoration:none" href="https://apps.apple.com/fr/app/id929638366" target="_blank" rel="noopener">iPhone</a></div><label style="display:flex;gap:8px;align-items:center;margin-top:6px"><input type="checkbox" data-acdk="econ" ${A.econ?'checked':''} style="width:auto;min-height:0"> J'ai fait un e-constat</label></details>
+  <p style="margin:10px 0 4px"><b>4. Photos</b> (dégâts, l'autre véhicule, plaques, lieu)</p><div class="row">${['Mon camion','L\'autre véhicule','Plaques','Lieu'].map(x=>phBtn('acd',x)).join('')}</div>${phCount('acd')}
+  <div class="opt" style="margin-top:8px"><label><input type="checkbox" data-acdk="blesse" ${A.blesse?'checked':''}> Je suis blessé(e), même légèrement</label></div>
+  <div class="row" style="margin-top:8px;grid-template-columns:minmax(0,1fr) auto;align-items:end"><label class="f">Lieu<input id="acd-l" value="${esc(A.l||'')}" placeholder="${A.pos?'Position GPS ajoutée ✓':'ex. rue de la Gare, Chambéry'}"></label><button class="g sm" data-acdpos="1" style="min-height:44px">📍 Ma position</button></div>
+  <div class="row" style="margin-top:8px"><label class="f">5. Témoin (nom, téléphone)<input id="acd-t" value="${esc(A.t||'')}"></label><label class="f">Ce qui s'est passé<input id="acd-n" value="${esc(A.n||'')}" placeholder="ex. recul sur parking, rétroviseur"></label></div>
+  <button class="p" data-acdsend="1" style="width:100%;margin-top:10px">📤 Envoyer le constat et les photos au gérant</button>`)};
+let ACDS=null;
+document.addEventListener('click',e=>{if(e.target.closest('[data-acdsend]'))ACDS={A:{...(G.acdD||{})},l:($('acd-l')||{}).value||'',ph:(PEND.acd||[]).slice()}},true);
+function assuText(a){const s=SOC();const U=G.assu||{};const v=G.veh.find(x=>x.im===a.im)||{};const ph=a.phs||[];const cr=ph.filter(x=>/^Constat/.test(x.l)).length;
+  return `Objet : Déclaration de sinistre${U.c?' · contrat n° '+U.c:''}${a.im?' · véhicule '+a.im:''}
+
+Bonjour,
+
+Nous vous déclarons un sinistre survenu le ${a.at.replace(' ',' à ')}${a.l?' : '+a.l:''}${a.pos?' (position GPS : '+mapL(a.pos)+')':''}.
+
+Véhicule : ${v.n||'—'}${a.im?', immatriculé '+a.im:''}
+Conducteur : ${a.d}, salarié de ${s.nom||'notre société'}
+Circonstances : ${a.n||'voir le constat joint'}
+Constat amiable : ${cr?`rempli, joint (${cr} page${cr>1?'s':''})`:a.econ?'fait par e-constat (appli officielle)':'non rempli'}
+${a.t?'Témoin : '+a.t+'\n':''}Blessé : ${a.blesse?'oui (accident du travail déclaré séparément)':'non'}
+Pièces jointes : ${ph.length} photo${ph.length>1?'s':''}
+
+Merci de nous indiquer la suite (expertise, garage agréé, franchise).
+
+${s.rep||''}${s.rep?'\n':''}${s.nom||''}${s.tel?'\n'+s.tel:''}`.replace(/\n{3,}/g,'\n\n')}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-acdsend]');if(!b||!ACDS)return;const S0=ACDS;ACDS=null;const a=G.acd[G.acd.length-1];if(!a||a.d!==ME())return;
+  a.phs=S0.ph.map(x=>({k:x.k,l:x.l}));a.ph=a.phs.length;a.l=S0.l.trim();a.pos=S0.A.pos||null;a.econ=!!S0.A.econ;if(a.phs.some(x=>/^Constat/.test(x.l)))a.constat=true;PEND.acd=[];gsave();rG();
+  const t=`🚨 Accident · ${a.d} · ${a.at}${a.im?' · '+a.im:''}\nLieu : ${a.l||'—'}${a.pos?' '+mapL(a.pos):''}\n${a.n||''}${a.t?'\nTémoin : '+a.t:''}${a.blesse?'\n⚠️ Je suis blessé·e':''}\nConstat : ${a.constat?'photos jointes':a.econ?'e-constat fait':'non rempli'}`;
+  shareOut('Accident · '+a.d,t,toFiles(a.phs))});
+vAcd=function(){const L=G.acd.slice().reverse();if(!L.length)return '';const U=G.assu||{};
+  return `<div class="box" style="margin-bottom:20px"><div class="hd"><h2>🚨 Accidents</h2></div>
+  <details class="socb" style="margin:0 0 8px" ${U.c?'':'open'}><summary>🛡️ Mon assurance camions${U.n?' : '+esc(U.n):''}</summary><div class="row" style="margin-top:8px"><label class="f">Assureur<input data-assu="n" value="${esc(U.n||'')}"></label><label class="f">N° de contrat<input data-assu="c" value="${esc(U.c||'')}"></label><label class="f">E-mail sinistres<input data-assu="m" type="email" value="${esc(U.m||'')}"></label></div><p class="note">Saisi une fois : la déclaration se remplit toute seule.</p></details>
+  ${L.map(a=>{const i=G.acd.indexOf(a);return `<div class="li"><span><strong>${esc(a.d)} · ${esc(a.at)}</strong>${a.im?' · '+esc(a.im):''}<br><span class="sub">${esc(a.n||'')}${a.l?' · '+esc(a.l):''}${a.t?' · témoin : '+esc(a.t):''} · ${a.ph||0} photo${a.ph>1?'s':''}${a.constat?' · constat ✓':a.econ?' · e-constat ✓':' · pas de constat'}${a.pos?` · <a href="${mapL(a.pos)}" target="_blank" rel="noopener">carte</a>`:''}</span>${thumbs(a.phs)}
+  ${a.blesse?`<br>${a.at_ok?'<span class="tag">Accident du travail déclaré</span>':`<span class="tag r">Blessé : déclarer l'accident du travail avant le ${esc(a.dl48)}</span>`}`:''}<br>${a.as_ok?'<span class="tag">Assurance prévenue</span>':`<span class="tag n">Prévenir l'assurance avant le ${esc(a.dl5)}</span>`}</span>
+  <span style="display:grid;gap:6px">${a.as_ok?'':`<button class="p sm" data-acddecl="${i}">📨 Déclarer à l'assureur</button>`}${a.blesse&&!a.at_ok?`<a class="g sm" style="display:grid;place-items:center;border-radius:12px;text-decoration:none" href="https://www.net-entreprises.fr/" target="_blank" rel="noopener">Déclarer l'AT (net-entreprises)</a><button class="g sm" data-acdat="${i}">AT déclaré ✓</button>`:''}${a.as_ok?'':`<button class="g sm" data-acdas="${i}">Assurance prévenue ✓</button>`}</span></div>`}).join('')}
+  <p class="note">Les photos arrivent par le message du chauffeur (WhatsApp ou e-mail) tant que la synchro n'est pas branchée. Accident du travail : à déclarer dans les 48 heures (dimanches et jours fériés non compris). Sinistre du camion : à déclarer à l'assurance dans les 5 jours ouvrés en général (voir votre contrat).</p></div>`};
+document.addEventListener('change',e=>{const t=e.target;if(t.dataset&&t.dataset.assu){G.assu={...(G.assu||{}),[t.dataset.assu]:t.value.trim()};gsave();toast('Enregistré ✓')}});
+/* --- Photos : capture commune --- */
+document.addEventListener('change',async e=>{const t=e.target;if(!t.dataset||!t.dataset.sph||!t.files||!t.files.length)return;const [g,l]=t.dataset.sph.split('|');const f=t.files[0];const b=await phComp(f);const k=KP+g+'-'+Date.now()+Math.random().toString(36).slice(2,6);await IDB.put(k,b);(PEND[g]=PEND[g]||[]).push({k,l});
+  if(g==='acd'&&/^Constat/.test(l)){G.acdD={...(G.acdD||{}),constat:true};gsave()}const n=document.querySelector(`[data-phn="${g}"]`);const c=PEND[g].length;if(n)n.textContent=`✅ ${c} photo${c>1?'s':''} prête${c>1?'s':''}`;const lb=t.closest('label');if(lb&&!/✓/.test(lb.firstChild.textContent||''))lb.firstChild.textContent=(lb.firstChild.textContent||'')+' ✓';toast('Photo ajoutée ✓')});
+/* --- Panne --- */
+const PB=['Ne démarre pas','Crevaison','Voyant moteur ou bruit','Batterie','Clé ou serrure','Autre'];
+function panBox(){const me=ME();const D=G.panD||{};const mv=myVeh(me);const v=mv&&mv.v;
+  return box('c-pan','🛠️ Panne du camion',`<p class="note" style="margin:4px 0 10px">Mettez-vous en sécurité (gilet, triangle). Sur autoroute : derrière la glissière, appelez depuis une borne orange ou le 112.</p>
+  ${v&&v.ast?`<a class="p" style="display:grid;place-items:center;border-radius:12px;text-decoration:none;color:#fff;min-height:48px;margin-bottom:8px" href="tel:${esc(v.ast.replace(/\s/g,''))}">📞 Appeler l'assistance du camion</a>`:''}
+  <label class="f">Le problème<select id="pan-p">${PB.map(x=>`<option ${D.p===x?'selected':''}>${x}</option>`).join('')}</select></label>
+  <label class="f" style="margin-top:8px">Un détail ?<input id="pan-n" value="${esc(D.n||'')}" placeholder="ex. voyant orange, fumée"></label>
+  <div class="row" style="margin-top:8px"><button class="g sm" data-panpos="1" style="min-height:44px">📍 ${D.pos?'Position ajoutée ✓':'Ajouter ma position'}</button>${phBtn('pan','Photo')}</div>${phCount('pan')}
+  <button class="p" data-pansend="1" style="width:100%;margin-top:10px">📤 Prévenir le gérant</button>`)}
+function vPan(){const O=G.pan.filter(p=>!p.ok);const V=G.veh;if(!O.length&&!V.length)return '';
+  return `<div class="box" style="margin-bottom:20px"><div class="hd"><h2>🛠️ Pannes</h2><span class="sp"></span><span class="sub">${O.length?O.length+' en cours':'Aucune panne en cours'}</span></div>
+  ${O.map(p=>{const i=G.pan.indexOf(p);const v=G.veh.find(x=>x.im===p.im)||{};return `<div class="li"><span><strong>${esc(p.d)} · ${esc(p.at)}${p.im?' · '+esc(p.im):''}</strong><br><span class="sub">${esc(p.p)}${p.n?' · '+esc(p.n):''}${p.pos?` · <a href="${mapL(p.pos)}" target="_blank" rel="noopener">voir sur la carte</a>`:''}</span>${thumbs(p.phs)}</span>
+   <span style="display:grid;gap:6px">${v.ast?`<a class="p sm" style="display:grid;place-items:center;border-radius:12px;text-decoration:none;color:#fff" href="tel:${esc(v.ast.replace(/\s/g,''))}">📞 Assistance</a>`:''}<button class="g sm" data-pango="part">🚐 Louer un camion</button><button class="g sm" data-pango="plan">🔁 Remplaçant</button><button class="g sm" data-panok="${i}">Réglé ✓</button></span></div>`}).join('')}
+  ${V.length?`<details class="socb" style="margin-top:8px"><summary>📞 Numéros d'assistance par camion</summary>${V.map((v,i)=>`<label class="f" style="margin-top:6px">${esc(v.n)} · ${esc(v.im)}<input data-vast="${i}" inputmode="tel" value="${esc(v.ast||'')}" placeholder="N° d'assistance (carte grise, contrat ou loueur)"></label>`).join('')}<p class="note">Le chauffeur l'appelle d'un geste depuis son téléphone.</p></details>`:''}</div>`}
+document.addEventListener('change',e=>{const t=e.target;if(t.dataset&&t.dataset.vast!=null){G.veh[+t.dataset.vast].ast=t.value.trim();gsave();toast('Enregistré ✓')}if(t.id==='pan-p'||t.id==='pan-n')G.panD={...(G.panD||{}),p:$('pan-p').value,n:$('pan-n').value};if(t.id==='acd-l')G.acdD={...(G.acdD||{}),l:t.value}});
+/* --- Arrêt de travail --- */
+function arrForm(){const D=G.arrD||{};return `<details style="margin-top:10px" ${D.o?'open':''}><summary style="cursor:pointer;font-weight:600">📄 J'ai un arrêt de travail</summary>
+  <div class="row" style="margin-top:8px"><label class="f">Du<input type="date" id="arr-du" value="${D.du||isoL(TODAY)}"></label><label class="f">Au (inclus)<input type="date" id="arr-au" value="${D.au||''}"></label></div>
+  <div style="margin-top:8px">${phBtn('arr','Photo du volet employeur')}</div>${phCount('arr')}
+  <p class="note">Envoyez seulement le volet pour l'employeur : il n'indique pas la maladie. Les autres volets vont à la CPAM (souvent envoyés directement par le médecin).</p>
+  <button class="p" data-arrsend="1" style="width:100%">📤 Envoyer mon arrêt au gérant</button></details>`}
+function vArr(){const L=G.arr.filter(a=>!a.dsn||days(new Date(a.au+'T12:00'))>=0);if(!L.length)return '';
+  return `<div class="box" style="margin-bottom:20px"><div class="hd"><h2>🤒 Arrêts de travail</h2></div>${L.map(a=>{const i=G.arr.indexOf(a);return `<div class="li"><span><strong>${esc(a.d)}</strong> · du ${fdS(a.du)} au ${fdS(a.au)}<br><span class="sub">Reçu le ${esc(a.at)}</span>${thumbs(a.phs)}<br>${a.dsn?'<span class="tag">Signalé en DSN</span>':`<span class="tag r">À signaler en DSN avant le ${fd(new Date((a.at0||Date.now())+5*864e5))}</span>`}</span><span style="display:grid;gap:6px"><button class="p sm" data-gt="plan">🔁 Remplacer</button>${a.dsn?'':`<button class="g sm" data-arrdsn="${i}">Signalé ✓</button>`}</span></div>`}).join('')}
+  <p class="note">Les tournées des jours d'arrêt passent en « Absent » au planning et l'appli propose les chauffeurs libres. Signalement de l'arrêt en DSN dans les 5 jours (vous, votre logiciel de paie ou votre comptable). Le motif médical n'est jamais demandé ni gardé.</p></div>`}
+/* --- Contrôle routier --- */
+const BORD=[['lic','Copie conforme de la licence de transport','soc'],['cg','Carte grise (certificat d\'immatriculation)','veh'],['as','Attestation d\'assurance','veh'],['loc','Contrat de location (si camion loué)','veh']];
+const bKey=(k,i)=>KP+'bord-'+(i==null?'soc':'v'+i)+'-'+k;
+function ctlBox(){const me=ME();const mv=myVeh(me);const it=(k,l,i)=>{const kk=bKey(k,i);const ok=G.bord[kk];return `<div class="li"><span>${ok?'✅':'⬜'} ${l}</span>${ok?`<button class="p sm" data-view="${kk}" data-vt="${esc(l)}">Montrer</button>`:'<span class="sub">dans la boîte à gants</span>'}</div>`};
+  return box('c-ctl','👮 Contrôle routier',`<p class="note" style="margin:4px 0 10px">Tout ce qu'on peut vous demander, au même endroit. Restez calme et poli, moteur coupé.</p>
+  ${it('lic',BORD[0][1])}${mv?BORD.slice(1).map(([k,l])=>k==='loc'&&!G.bord[bKey('loc',mv.i)]?'':it(k,l+' · '+esc(mv.v.im),mv.i)).join(''):'<p class="note">Choisissez votre camion dans l\'état des lieux pour voir sa carte grise et son assurance.</p>'}
+  <div class="li"><span>🪪 Mon permis de conduire</span><a class="g sm" style="display:grid;place-items:center;border-radius:12px;text-decoration:none" href="https://france-identite.gouv.fr/" target="_blank" rel="noopener">France Identité</a></div>
+  <div class="li"><span>⏱️ Mon temps de travail (livret de contrôle ou Mobilic)</span><a class="g sm" style="display:grid;place-items:center;border-radius:12px;text-decoration:none" href="https://mobilic.beta.gouv.fr/" target="_blank" rel="noopener">Mobilic</a></div>
+  <div class="li"><span>📦 Document de transport (lettre de voiture, souvent dans le PDA) et feuille de route</span><button class="g sm" data-fdr="${esc(me)}" data-fdrme="1">🗺️ Feuille</button></div>
+  <p class="note">Liste d'après le dépliant officiel des contrôles (DREAL, 2025). Le gérant dépose les papiers une fois, dans Véhicules.</p>`)}
+function vBord(){const V=G.veh;const up=(k,l,i)=>{const kk=bKey(k,i);const ok=G.bord[kk];return `<div class="li"><span>${ok?'✅':'⬜'} ${l}${ok?`<br><span class="sub">${esc(ok.n)} · ${esc(ok.at)}</span>`:''}</span><span style="display:flex;gap:6px">${ok?`<button class="g sm" data-view="${kk}" data-vt="${esc(l)}">Voir</button>`:''}<label class="${ok?'g':'p'} sm" style="display:grid;place-items:center;border-radius:12px;cursor:pointer;font-weight:600;min-height:38px;padding:0 10px">${ok?'Changer':'＋ Ajouter'}<input type="file" accept="image/*,.pdf" data-bord="${kk}" style="position:absolute;opacity:0;width:1px;height:1px"></label></span></div>`};
+  return `<div class="box" style="margin-bottom:20px"><div class="hd"><h2>👮 Papiers de bord (contrôle routier)</h2><span class="sp"></span><span class="sub">${Object.keys(G.bord).filter(k=>k.startsWith(KP)).length} déposés</span></div>
+  <p class="note" style="margin-top:0">Déposez-les une fois : vos chauffeurs les montrent depuis leur téléphone en cas de contrôle.</p>${up('lic',BORD[0][1])}
+  ${V.map((v,i)=>`<h3 style="margin:12px 0 4px">${esc(v.n)} · ${esc(v.im)}</h3>${BORD.slice(1).map(([k,l])=>up(k,l,i)).join('')}`).join('')||'<p class="note">Ajoutez vos camions pour déposer leurs papiers.</p>'}
+  <p class="note">Gardez aussi les originaux à bord. Pour l'instant les fichiers restent sur cet appareil ; ils iront chez les chauffeurs avec la synchro.</p></div>`}
+document.addEventListener('change',async e=>{const t=e.target;if(!t.dataset||!t.dataset.bord||!t.files||!t.files.length)return;const f=t.files[0];const b=await phComp(f,2000,.8);const k=t.dataset.bord;await IDB.put(k,b);G.bord[k]={n:f.name,at:fdS(isoL(TODAY))};gsave();rG();toast('Papier enregistré ✓')});
+/* --- Dossier du comptable --- */
+Object.assign(TILE,{compta:['📒','Dossier du comptable']});GT.push(['compta','Dossier du comptable']);try{HG[2][1].push('compta')}catch(_){}
+const cpM=()=>G.cpM||(TODAY.getDate()<=15?isoL(new Date(TODAY.getFullYear(),TODAY.getMonth()-1,15)):isoL(TODAY)).slice(0,7);
+const csvL=R=>R.map(r=>r.map(x=>{x=x==null?'':String(x);return /[;"\n]/.test(x)?'"'+x.replace(/"/g,'""')+'"':x}).join(';')).join('\n');
+const n2=x=>(+x||0).toFixed(2).replace('.',',');
+function cpData(M){const mm=M.slice(5,7);const F=(G.fac||[]).filter(f=>(f.d||'').slice(0,7)===M);const O=chOps(M);const R=G.ch.rec||[];const FR=(G.frais||[]).filter(f=>(f.at||'').slice(3,5)===mm);const AC=(G.acp||[]).filter(a=>a.s==='ok'&&(a.at||'').slice(3,5)===mm);let P=[];try{P=pmData().L}catch(_){}const H=DRV.map(n=>[n,wk(n)]).filter(x=>x[1]);const AR=(G.arr||[]).filter(a=>(a.du||'').slice(0,7)<=M&&(a.au||'').slice(0,7)>=M);
+  return {F,O,R,FR,AC,P,H,AR}}
+function cpFiles(M){const D=cpData(M);const s=SOC();const f=[];const mk=(n,R)=>f.push(new File(['\ufeff'+csvL(R)],`${n}-${M}.csv`,{type:'text/csv'}));
+  if(D.F.length)mk('factures',[['N°','Date','Client','HT','TVA','TTC','Échéance','Statut'],...D.F.map(x=>{const t=facTot(x);return [x.n,fdS(x.d),(x.c||{}).nom||'',n2(t.ht),n2(t.tva),n2(t.ttc),fdS(x.ech),x.st==='paid'?'Payée':'À encaisser']})]);
+  if(D.O.length||D.R.length)mk('charges',[['Date','Catégorie','Libellé','Montant','Source'],...D.R.map(r=>['mensuel',r.cat,r.n,n2(r.m),'Abonnement']),...D.O.map(o=>[fdS(o.d),o.cat,o.lib,n2(o.e),o.src||''])]);
+  if(D.FR.length)mk('frais-chauffeurs',[['Date','Chauffeur','Type','Montant'],...D.FR.map(x=>[x.at,x.d,x.ty,n2(x.e)])]);
+  if(D.P.length||D.AC.length)mk('primes-acomptes',[['Salarié','Élément','Montant'],...D.P.filter(x=>x.tot).map(x=>[x.n,'Prime du mois',n2(x.tot)]),...D.AC.map(a=>[a.d,'Acompte versé le '+a.at.slice(0,5),n2(a.e)])]);
+  if(D.H.length||D.AR.length)mk('heures-absences',[['Salarié','Élément','Valeur'],...D.H.map(([n,m])=>[n,'Heures pointées (semaine en cours)',hfmt(m)]),...D.AR.map(a=>[a.d,'Arrêt de travail',`du ${fdS(a.du)} au ${fdS(a.au)}`])]);
+  return {D,f}}
+function cpText(M,D){const s=SOC();const tf=D.F.reduce((a,x)=>a+facTot(x).ttc,0);return `Objet : ${s.nom||'Notre société'} · documents de ${mlab(M)}
+
+Bonjour,
+
+Voici les éléments du mois de ${mlab(M)} :
+- Factures émises : ${D.F.length} (${eur(tf,2)} TTC)
+- Charges : ${eur(chTotal(M),2)} (${D.O.length} dépenses + ${D.R.length} abonnements)
+- Frais des chauffeurs : ${D.FR.length} ticket${D.FR.length>1?'s':''} (${eur(D.FR.reduce((a,x)=>a+x.e,0),2)})
+- Primes et acomptes pour la paie : ${D.P.filter(x=>x.tot).length} prime${D.P.filter(x=>x.tot).length>1?'s':''}, ${D.AC.length} acompte${D.AC.length>1?'s':''}
+- Heures et absences : ${D.H.length} salarié${D.H.length>1?'s':''} pointé${D.H.length>1?'s':''}, ${D.AR.length} arrêt${D.AR.length>1?'s':''} de travail
+
+Les fichiers sont joints (Excel/CSV).
+
+Bonne journée,
+${s.rep||''}`}
+function vCompta(){const M=cpM();const {D,f}=cpFiles(M);const sent=(G.cpSent||{})[M];const months=[...Array(6)].map((_,i)=>isoL(new Date(TODAY.getFullYear(),TODAY.getMonth()-i,15)).slice(0,7));
+  const L=[['🧾','Factures émises',D.F.length],['💳','Charges et abonnements',D.O.length+D.R.length],['⛽','Tickets des chauffeurs',D.FR.length],['💶','Primes et acomptes',D.P.filter(x=>x.tot).length+D.AC.length],['⏱️','Heures et arrêts',D.H.length+D.AR.length]];
+  return `<div class="box"><div class="hd"><h2>📒 Dossier du comptable</h2><span class="sp"></span>${sent?`<span class="tag">Envoyé le ${esc(sent)}</span>`:'<span class="tag n">Pas encore envoyé</span>'}</div>
+  <div class="row"><label class="f">Mois<select data-cpm="1">${months.map(m=>`<option value="${m}" ${m===M?'selected':''}>${mlab(m)}</option>`).join('')}</select></label><label class="f">E-mail du comptable<input data-cpmail="1" type="email" value="${esc(G.cpMail||'')}" placeholder="cabinet@exemple.fr"></label></div>
+  <div style="margin:10px 0">${L.map(([e,l,n])=>`<div class="li"><span>${e} ${l}</span>${n?`<b>${n}</b>`:'<span class="sub">rien ce mois-ci</span>'}</div>`).join('')}</div>
+  <button class="p" data-cpsend="1" style="width:100%" ${f.length?'':'disabled'}>📤 Envoyer le dossier de ${mlab(M)} (${f.length} fichier${f.length>1?'s':''})</button>
+  <button class="g sm" data-cpdl="1" style="margin-top:8px" ${f.length?'':'disabled'}>⬇️ Tout télécharger</button>
+  <p class="note">Un seul bouton en fin de mois : factures, charges, tickets, primes, acomptes, heures et arrêts, au format Excel (CSV). Sur téléphone, choisissez Gmail ou WhatsApp dans la liste.</p></div>`}
+GV.compta=vCompta;
+document.addEventListener('change',e=>{const t=e.target;if(t.dataset&&t.dataset.cpm){G.cpM=t.value;gsave();rG()}if(t.dataset&&t.dataset.cpmail){G.cpMail=t.value.trim();gsave();toast('Enregistré ✓')}});
+/* --- Gmail : bientôt --- */
+{const _vi=vInbox;vInbox=function(){return _vi().replace('<label class="p" style="display:grid','<div class="li" style="margin-top:10px"><span><strong>📧 Connexion directe à la boîte Gmail de l\'entreprise</strong><br><span class="sub">L\'appli lira vos mails et rangera toute seule factures, préfacs et fiches de paie.</span></span><span class="tag n">Bientôt disponible</span></div><label class="p" style="display:grid')};GV.inbox=vInbox}
+/* --- Branchements : écrans --- */
+{const _v8=GV.veh;GV.veh=()=>vPan()+_v8()+vBord()}
+{const _p8=GV.plan;GV.plan=()=>vArr()+_p8()}
+{const _r8=rCExtra;rCExtra=function(){_r8();const x=$('c-extra');const ab=$('c-abs');if(ab)ab.insertAdjacentHTML('beforeend',arrForm());const ac=$('c-acd');if(ac)ac.insertAdjacentHTML('beforebegin',panBox()+ctlBox());
+  const sos=`<div class="sos" style="margin:0 0 14px"><b style="display:block;margin-bottom:8px">🆘 Un souci ?</b><div class="tiles sm" style="grid-template-columns:repeat(2,minmax(0,1fr))">${[['c-acd','🚨','Accident'],['c-pan','🛠️','Panne'],['c-abs','🤒','Absent ou arrêt'],['c-ctl','👮','Contrôle routier']].map(([id,e,l])=>`<button class="tile" data-sos="${id}"><span class="em">${e}</span>${l}</button>`).join('')}</div></div>`;
+  const f=x.firstElementChild;if(f&&!f.classList.contains('box'))f.insertAdjacentHTML('afterend',sos);else x.insertAdjacentHTML('afterbegin',sos)}}
+{const _g8=gTodo;gTodo=function(){const t=_g8();try{G.pan.filter(p=>!p.ok).forEach(p=>t.unshift(['veh',`Panne : ${p.d}${p.im?' · '+p.im:''} (${p.p})`,'🛠️',1]));G.arr.filter(a=>!a.dsn).forEach(a=>t.push(['plan',`Arrêt de ${a.d} du ${fdS(a.du)} au ${fdS(a.au)} : remplacer et signaler en DSN`,'🤒',1]));
+  const pm=isoL(new Date(TODAY.getFullYear(),TODAY.getMonth()-1,15)).slice(0,7);if(TODAY.getDate()<=10&&!(G.cpSent||{})[pm]&&((G.fac||[]).some(f=>(f.d||'').slice(0,7)===pm)||chOps(pm).length))t.push(['compta',`Dossier de ${mlab(pm)} à envoyer au comptable`,'📒',1])}catch(_){}return t}}
+try{URG.splice(1,0,'🛠️');URG.push('🤒')}catch(_){}
+{const _rg8=rG;rG=function(){_rg8();document.querySelectorAll('img[data-idb]:not([src])').forEach(im=>IDB.get(im.dataset.idb).then(b=>{if(b)im.src=URL.createObjectURL(b);else im.replaceWith(Object.assign(document.createElement('span'),{className:'tag n',textContent:'photo sur le téléphone du chauffeur'}))}))}}
+/* --- Clics --- */
+document.addEventListener('click',e=>{const b=e.target.closest('[data-sos],[data-acdpos],[data-acddecl],[data-panpos],[data-pansend],[data-panok],[data-pango],[data-arrsend],[data-arrdsn],[data-view],[data-cpsend],[data-cpdl]');if(!b)return;const ds=b.dataset;
+  if(ds.sos){G.accOpen=ds.sos;gsave();rG();setTimeout(()=>{const x=$(ds.sos);x&&x.scrollIntoView({block:'start',behavior:'smooth'})},60);return}
+  if(ds.acdpos){getPos(p=>{G.acdD={...(G.acdD||{}),pos:p,t:($('acd-t')||{}).value,n:($('acd-n')||{}).value,l:($('acd-l')||{}).value};gsave();rG();toast('Position ajoutée 📍')});return}
+  if(ds.acddecl!=null){const a=G.acd[+ds.acddecl];const U=G.assu||{};const F=toFiles(a.phs);dlg('Déclaration à l\'assureur',U.m?`Prête pour ${U.m}. Relisez puis envoyez avec les photos.`:'Relisez puis envoyez-la à votre assureur avec les photos. Astuce : saisissez son e-mail dans « Mon assurance camions ».',assuText(a),'📤 Envoyer',()=>{const t=$('dlg-t').value;setTimeout(()=>shareOut('Déclaration de sinistre',t,F,U.m),0)});return}
+  if(ds.panpos){getPos(p=>{G.panD={...(G.panD||{}),pos:p,p:($('pan-p')||{}).value,n:($('pan-n')||{}).value};gsave();rG();toast('Position ajoutée 📍')});return}
+  if(ds.pansend){const me=ME();const D=G.panD||{};const mv=myVeh(me);const p={d:me,at:now(),im:mv?mv.v.im:'',p:$('pan-p').value,n:$('pan-n').value.trim(),pos:D.pos||null,phs:(PEND.pan||[]).map(x=>({k:x.k,l:x.l}))};G.pan.push(p);PEND.pan=[];G.panD={};
+    (G.msgs[me]=G.msgs[me]||[]).push({f:'c',t:`🛠️ Panne : ${p.p}${p.n?' · '+p.n:''}`,at:p.at});gsave();rG();toast('Le gérant est prévenu 🛠️');
+    shareOut('Panne · '+me,`🛠️ Panne · ${me} · ${p.at}${p.im?' · '+p.im:''}\n${p.p}${p.n?' · '+p.n:''}\n${p.pos?'Position : '+mapL(p.pos):'Position non ajoutée'}`,toFiles(p.phs));return}
+  if(ds.panok!=null){G.pan[+ds.panok].ok=1;gsave();rG();return}
+  if(ds.pango){G.gtab=ds.pango;gsave();rG();window.scrollTo(0,0);return}
+  if(ds.arrsend){const me=ME();const du=$('arr-du').value,au=$('arr-au').value;if(!du||!au||au<du){toast('Indiquez les dates du et au.');return}const a={d:me,du,au,at:now(),at0:Date.now(),phs:(PEND.arr||[]).map(x=>({k:x.k,l:x.l}))};G.arr.push(a);PEND.arr=[];G.arrD={};
+    const mon=new Date(TODAY);mon.setDate(mon.getDate()-((mon.getDay()+6)%7));let n=0;for(let j=0;j<7;j++){const dj=isoL(new Date(mon.getFullYear(),mon.getMonth(),mon.getDate()+j));if(dj<du||dj>au)continue;G.plan.forEach((r,i)=>{if(r[j]===me){r[j]='Absent';(G.absW=G.absW||{})[i+'-'+j]=me;n++}})}
+    (G.msgs[me]=G.msgs[me]||[]).push({f:'c',t:`📄 Arrêt de travail du ${fdS(du)} au ${fdS(au)}.`,at:a.at});gsave();rG();toast(n?'Arrêt envoyé : le gérant voit les tournées à remplacer.':'Arrêt envoyé au gérant.');
+    shareOut('Arrêt de travail · '+me,`📄 Arrêt de travail · ${me}\nDu ${fdS(du)} au ${fdS(au)} inclus.`,toFiles(a.phs));return}
+  if(ds.arrdsn!=null){G.arr[+ds.arrdsn].dsn=1;gsave();rG();return}
+  if(ds.view){if(b.tagName==='IMG'&&b.src&&!BL[ds.view])return;IDB.get(ds.view).then(()=>viewDoc(ds.view,ds.vt||b.alt||''));return}
+  if(ds.cpsend||ds.cpdl){const M=cpM();const {D,f}=cpFiles(M);if(!f.length)return;if(ds.cpdl){dlBlobs(f);if(!SITE)toast('Téléchargement possible sur le site de l\'appli.');return}
+    shareOut(`Documents de ${mlab(M)}`,cpText(M,D),f,G.cpMail);(G.cpSent=G.cpSent||{})[M]=fdS(isoL(TODAY));gsave();setTimeout(rG,400);return}
+});
+/* --- Tickets : la photo part dans les Charges --- */
+document.addEventListener('click',e=>{const b=e.target.closest('#fr-add');if(!b)return;const x=G.frais[G.frais.length-1];if(!x||x._ch||x.at!==now())return;x._ch=1;const ph=(PEND.fr||[]).slice();PEND.fr=[];const di=(TODAY.getDay()+6)%7;const iT=G.plan.findIndex(r=>r[di]===x.d);const mv=myVeh(x.d);
+  G.ch.ops.push({d:isoL(TODAY),cat:x.ty==='Gazole'?'Carburant':x.ty==='Péage'?'Péage':'Autre',lib:`Ticket ${x.ty.toLowerCase()} · ${x.d}`,e:x.e,veh:mv?String(mv.i):'',tour:iT>=0?String(iT):'',src:'Photo du chauffeur',ht:false,ph:ph[0]&&ph[0].k});gsave();rG();toast('Ticket envoyé : il est dans les Charges 💳')});
+document.addEventListener('change',async e=>{const t=e.target;if(t.id!=='fr-ph'||!t.files||!t.files.length)return;const b=await phComp(t.files[0]);const k=KP+'fr-'+Date.now();await IDB.put(k,b);PEND.fr=[{k,l:'Ticket'}];toast('Photo du ticket prête ✓')});
+
+/* ---------- mod9 : la journée d'aujourd'hui ouvre l'appli terrain dans un onglet ---------- */
+const V2U=SITE?'../v2/':'https://ald38510.github.io/lastmiledock-chauffeur/v2/';
+const v2Btn=(l)=>`<a class="p" href="${V2U}" target="_blank" rel="noopener" data-v2open="1" style="display:flex;align-items:center;justify-content:center;gap:8px;border-radius:14px;text-decoration:none;color:#fff;min-height:52px;font-weight:700">${l}</a>`;
+{const _wb=weekBox;weekBox=function(drv,mine){const h=_wb(drv,mine);if(!mine)return h;const lb=' '+TODAY.toLocaleDateString('fr-FR',{day:'numeric',month:'long'})+'</strong>';const P=h.split('<div class="li">');const j=P.slice(1).findIndex(x=>x.includes(lb));if(j<0)return h;
+  P[j+1]=P[j+1].replace(/^<span><strong>([^<]*)<\/strong>/,(m,t)=>`<span><a href="${V2U}" target="_blank" rel="noopener" data-v2open="1" style="color:inherit;text-decoration:none"><strong>📍 Aujourd'hui · ${t} ›</strong></a>`);
+  return P[0]+P.slice(1).map((x,i)=>i===j?`<div class="li" style="background:var(--bg);border-radius:12px;outline:2px solid var(--deep);outline-offset:-2px;padding-left:8px">`+x:'<div class="li">'+x).join('')}}
+{const _r9=rCExtra;rCExtra=function(){_r9();const x=$('c-extra');const s=x.querySelector('.sos');const h=`<div style="margin:0 0 12px">${v2Btn('🚚 Ouvrir ma journée (appli terrain)')}<p class="note" style="text-align:center;margin:4px 0 0">S'ouvre dans un onglet. Ta tournée en cours est gardée.</p></div>`;if(s)s.insertAdjacentHTML('beforebegin',h);else x.insertAdjacentHTML('afterbegin',h)}}
+
 try{rG()}catch(_){}
 }
 </script>
