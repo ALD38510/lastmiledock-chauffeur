@@ -601,6 +601,42 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button');i
 if(window.LMD)window.LMD.on(L=>{acctRefresh();if(L.user&&L.company)pullNotes()});
 if(new URLSearchParams(location.search).get('join')&&S.onboarded){meSec='Mon compte';S.step='me';}
 
+/* ---------- 22/12 : heures prévues (départ, pause, temps par arrêt) + lecture d'étiquette renforcée ---------- */
+(()=>{
+const hm=m=>{m=Math.round(m);m=((m%1440)+1440)%1440;return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0')};
+const tm=s=>{const x=String(s||'').match(/(\d{1,2})[:h](\d{2})/);return x?+x[1]*60+ +x[2]:null};
+const P=()=>({t0:S.t0||'08:00',smin:S.smin??3,pz:S.pz||'12:00',pzm:S.pzm??30});
+const legsOf=(list,st,en,order)=>{const L=[];let p=st;order.forEach(k=>{L.push(hv(p,list[k])*1.3/35*60);p=list[k]});return L};
+const _trip=osrmTrip;osrmTrip=async function(list,st,en){const r=await _trip(list,st,en);try{const c=[st,...list,...(en?[en]:[])];const pts=c.map(p=>`${p.lon.toFixed(6)},${p.lat.toFixed(6)}`);const ord=[st,...r.order.map(k=>list[k])];if(ord.length<=100){const q=ord.map(p=>`${p.lon.toFixed(6)},${p.lat.toFixed(6)}`).join(';');const j=await (await fetch(`https://router.project-osrm.org/route/v1/driving/${q}?overview=false`)).json();if(j.code==='Ok')r.legs=j.routes[0].legs.map(l=>l.duration/60)}}catch(_){}if(!r.legs)r.legs=legsOf(list,st,en,r.order);return r};
+const _lt=localTrip;localTrip=function(list,st,en){const r=_lt(list,st,en);r.legs=legsOf(list,st,en,r.order);return r};
+window.etaMap=function(){const d=S.day;if(!d.order||!d.legs)return null;const p=P();const g0=d.legsG0||1;let t=d.legsBase!=null?d.legsBase:tm(p.t0);if(t==null)return null;const pz=tm(p.pz);let took=d.legsBase!=null&&pz!=null&&d.legsBase>pz;const M={};const seen=[];
+  d.order.forEach(i=>{const g=d.stops[i].grp;if(g<g0||seen.includes(g))return;seen.push(g)});
+  seen.forEach((g,k)=>{t+=d.legs[k]||0;if(!took&&p.pzm>0&&pz!=null&&t>=pz){t+=p.pzm;took=true}M[g]=t;const n=d.order.filter(i=>d.stops[i].grp===g).length;t+=p.smin+(n-1)*1});M.end=t;return M};
+const _calc=calc;calc=async function(){const d=S.day;const _o=osrmTrip;let legs=null;osrmTrip=async(...a)=>{const r=await _o(...a);legs=r.legs;return r};const _l=localTrip;localTrip=(...a)=>{const r=_l(...a);legs=r.legs;return r};
+  try{await _calc()}finally{osrmTrip=_o;localTrip=_l}if(d.order){d.legs=legs;d.legsBase=null;d.legsG0=1;const p=P();const n=d.nGroups||d.order.length;d.dur=(d.dur||0)-n*3+n*p.smin;save();render()}};
+const _rc=recalc;recalc=async function(){const d=S.day;const _o=osrmTrip;let legs=null;osrmTrip=async(...a)=>{const r=await _o(...a);legs=r.legs;return r};const _l=localTrip;localTrip=(...a)=>{const r=_l(...a);legs=r.legs;return r};
+  try{await _rc()}finally{osrmTrip=_o;localTrip=_l}if(legs){const nw=new Date();d.legs=legs;d.legsBase=nw.getHours()*60+nw.getMinutes();const k=d.order.findIndex(i=>!d.stops[i].status);d.legsG0=k>=0?d.stops[d.order[k]].grp:1;save();render()}};
+const timeBox=()=>{const p=P();return `<div class="box"><h3>Mes horaires</h3><div class="row"><label class="sub">Départ à<input id="h-t0" type="time" value="${p.t0}"></label><label class="sub">Minutes par arrêt<input id="h-smin" type="number" inputmode="numeric" min="1" max="30" value="${p.smin}"></label></div><div class="row" style="margin-top:8px"><label class="sub">Pause à<input id="h-pz" type="time" value="${p.pz}"></label><label class="sub">Durée de la pause (min)<input id="h-pzm" type="number" inputmode="numeric" min="0" max="120" value="${p.pzm}"></label></div><p class="sub" style="margin:6px 0 0">L'appli calcule l'heure prévue à chaque arrêt. 0 min de pause = pas de pause.</p></div>`};
+const _v2=vStep2;vStep2=function(){let h=_v2();const E=etaMap();const p=P();h=h.replace('<button class="p w" id="calc"',timeBox().replace('<div class="box">','<div style="margin-top:10px">').replace(/<\/div>$/,'</div>')+'<button class="p w" id="calc"');
+  if(E&&E.end!=null)h=h.replace(/(<div class="hl pop"><div class="sub">Ta tournée optimisée[\s\S]*?<\/div><\/div>)/,`$1<div class="box" style="text-align:center"><b>Départ ${p.t0} → dernier arrêt fini vers ${hm(E.end)}</b><div class="sub">${p.smin} min par arrêt${p.pzm>0?` · pause ${p.pzm} min vers ${p.pz}`:''}</div></div>`);return h};
+const _sl=stopsList;stopsList=function(order,opts){let h=_sl(order,opts);const E=order&&etaMap();if(!E)return h;const d=S.day;let k=0;const seen={};return h.replace(/<span class="num"/g,m=>{const i=order[k++];const g=d.stops[i]&&d.stops[i].grp;const show=E[g]!=null&&!seen[g];seen[g]=1;return (show?`<span class="eta" style="display:none" data-eta="${hm(E[g])}"></span>`:'')+m}).replace(/<span class="eta" style="display:none" data-eta="([^"]+)"><\/span>(<span class="num"[^>]*>[^<]*<\/span><span><strong>)/g,`$2<span class="tag n" style="margin-right:6px">≈ $1</span>`)};
+const _v5=vStep5;vStep5=function(){let h=_v5();const E=etaMap();const d=S.day;if(!E||!d.order||d.run>=d.order.length)return h;const ks=curGroup();const g=d.stops[d.order[ks[0]]].grp;if(E[g]==null)return h;return h.replace(/(<div class="hl"><div class="sub">Arrêt [^<]*)/,`$1 · prévu vers ${hm(E[g])}`)};
+VIEWS[2]=vStep2;VIEWS[5]=vStep5;
+document.addEventListener('change',e=>{const t=e.target;const m={'h-t0':'t0','h-smin':'smin','h-pz':'pz','h-pzm':'pzm'}[t.id];if(!m)return;S[m]=/smin|pzm/.test(m)?Math.max(0,+t.value||0):t.value;if(m==='smin'&&!S.smin)S.smin=1;save();render()});
+/* --- étiquette : image nettoyée + 2 lectures + code postal --- */
+async function prep(file){const u=URL.createObjectURL(file);try{const im=await new Promise((ok,ko)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=ko;i.src=u});const k=Math.min(2.2,1800/Math.max(im.width,im.height));const c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);const x=c.getContext('2d');x.drawImage(im,0,0,c.width,c.height);const D=x.getImageData(0,0,c.width,c.height),a=D.data;const H=new Array(256).fill(0);for(let i=0;i<a.length;i+=4){const v=(a[i]*299+a[i+1]*587+a[i+2]*114)/1000|0;a[i]=v;H[v]++}
+  let lo=0,hi=255,cum=0,N=a.length/4;for(let i=0;i<256;i++){cum+=H[i];if(cum>N*.02){lo=i;break}}cum=0;for(let i=255;i>=0;i--){cum+=H[i];if(cum>N*.02){hi=i;break}}const sp=Math.max(1,hi-lo);
+  const G=new Array(256).fill(0);for(let i=0;i<a.length;i+=4){const v=Math.max(0,Math.min(255,(a[i]-lo)*255/sp|0));a[i]=v;G[v]++}let sum=0;for(let i=0;i<256;i++)sum+=i*G[i];let sB=0,wB=0,mx=0,th=128;for(let i=0;i<256;i++){wB+=G[i];if(!wB)continue;const wF=N-wB;if(!wF)break;sB+=i*G[i];const mB=sB/wB,mF=(sum-sB)/wF;const bt=wB*wF*(mB-mF)*(mB-mF);if(bt>mx){mx=bt;th=i}}
+  for(let i=0;i<a.length;i+=4){const v=a[i]>th?255:0;a[i]=a[i+1]=a[i+2]=v}x.putImageData(D,0,0);return await new Promise(ok=>c.toBlob(ok,'image/png'))}finally{URL.revokeObjectURL(u)}}
+window.readLabel=async function(file){const w=await withTimeout(getWorker(),45000,'dl');let t1='',t2='';try{await w.setParameters({tessedit_pageseg_mode:'11'})}catch(_){}
+  try{const b=await prep(file);t1=(await withTimeout(w.recognize(b),25000,'slow')).data.text}catch(_){}let m=matchLabel(t1);
+  if(m.sure==null){try{t2=(await withTimeout(w.recognize(file),25000,'slow')).data.text}catch(_){}m=matchLabel(t1+'\n'+t2)}
+  try{await w.setParameters({tessedit_pageseg_mode:'3'})}catch(_){}return m};
+const _ml=matchLabel;matchLabel=function(txt){const r=_ml(txt);const d=S.day;const cps=new Set((String(txt).match(/\b\d{5}\b/g)||[]));if(!cps.size||!d.order)return r;
+  const cand=(r.top&&r.top.length?r.top:[]);if(r.sure!=null||cand.length<2)return r;const withCp=cand.filter(k=>{const s=d.stops[d.order[k]];const c=String(s.label||s.raw).match(/\b\d{5}\b/);return c&&cps.has(c[0])});if(withCp.length===1)return{sure:withCp[0],top:cand};return{...r,top:withCp.length?withCp.concat(cand.filter(k=>!withCp.includes(k))).slice(0,3):cand}};
+document.addEventListener('change',async e=>{const t=e.target;if(t.id!=='lbl'||!t.files||!t.files[0])return;e.stopImmediatePropagation();try{toast('Lecture de l\'étiquette…');showLabel(await readLabel(t.files[0]))}catch(err){toast('Lecture impossible, tape le nom')}},true);
+})();
+
 render();
 if(!S.onboarded)onb(0);
 if('serviceWorker' in navigator&&window.isSecureContext)navigator.serviceWorker.register('sw.js').catch(()=>{});
@@ -613,6 +649,7 @@ if(location.hash==='#debug'){window.__lmdDebug={videoFrames,parseText,matchLabel
 document.addEventListener('focusin',e=>{const t=e.target;if(t.matches&&t.matches('input[inputmode="numeric"],input[inputmode="decimal"],input[type="number"]')){try{t.setSelectionRange(0,t.value.length)}catch(_){try{t.select()}catch(__){}}}});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='odo-v'){e.preventDefault();const b=document.getElementById('go5')||document.getElementById('fin');b&&b.click()}});
 </script>
+
 <script>if(window!==window.top){const a=document.getElementById('sw-app');if(a)a.style.display='none';document.querySelectorAll('a[href^="../app"]').forEach(x=>x.target='_top')}</script>
 </body>
 </html>
